@@ -254,6 +254,7 @@ test("Agent URL policy rejects reserved and mapped private IP literals", () => {
     "http://router.local/", "http://service.internal/"
   ]) assert.equal(isPublicHttpUrl(destination), false, destination);
   assert.equal(isPublicHttpUrl("https://example.org/"), true);
+  assert.equal(isPublicHttpUrl("https://[2606:4700:4700::1111]/"), true);
 });
 
 test("DATA-FLOW GUARD treats common personal mail and account pages as private", () => {
