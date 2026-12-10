@@ -411,7 +411,12 @@ function installTetherNavigationGuard() {
         addJournal('TETHER_AGENT_MAIN_FRAME_REQUEST_BLOCKED', String(details.url).slice(0, 180), null);
         callback({ cancel: true });
       } else callback({});
-    }).catch(() => callback({ cancel: true }));
+    }).catch(() => {
+      const tab = [...tabs.values()].find((item) => item.view.webContents.id === details.webContentsId);
+      if (tab) tab.agentNavigationBlocked = true;
+      addJournal('TETHER_AGENT_DNS_CHECK_FAILED', String(details.url).slice(0, 180), null);
+      callback({ cancel: true });
+    });
   });
 }
 
