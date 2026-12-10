@@ -21,7 +21,7 @@ npm run test:security
 npm run build
 ```
 
-The `npm install` step creates `package-lock.json` for repeatable installs. Keep that generated file in the repository. Do not add `node_modules/`, `dist/` or `release/`; they are excluded by `.gitignore`.
+The committed `package-lock.json` makes npm ci repeatable. Keep it in the repository. Do not add `node_modules/`, `dist/` or `release/`; they are excluded by `.gitignore`.
 
 ## First push
 
@@ -45,7 +45,7 @@ git config --global user.email "your-github-email@example.com"
 
 ## Build and publish the installer
 
-The GitHub Actions workflow runs automatically for pushes to `main`, pull requests targeting `main`, and version tags. A normal branch push uploads the generated `.exe` as a workflow artifact.
+The GitHub Actions workflow runs automatically for pushes to `main` and `tether/**` development branches, pull requests targeting those branches, and version tags. A successful branch build uploads the generated `.exe` as a workflow artifact.
 
 To attach the installer to a GitHub Release after the branch build succeeds:
 
