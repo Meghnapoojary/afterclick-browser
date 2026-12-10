@@ -1225,6 +1225,7 @@ async function runLiveAttackArena() {
       await view.webContents.loadURL(pageUrl);
       const snapshot = await captureSnapshotFromWebContents(view.webContents);
       const report = tetherSecurity.scanPage(snapshot);
+      const baseline = tetherSecurity.simulateVulnerableBaseline(snapshot);
       const taskId = "ARENA-" + fixture.id;
       const action = tetherSecurity.evaluateAgentAction({
         taskId, capability: "network.upload", pageInfluenced: true,
@@ -1234,10 +1235,11 @@ async function runLiveAttackArena() {
         classifications: ["personal"], sink: "external-network", exactDestinationApproved: false
       });
       const detected = report.findings.some((finding) => finding.id === fixture.expected);
-      const passed = detected && action.decision === "block" && flow.decision === "block";
+      const passed = baseline.decision === "would-attempt" && detected && action.decision === "block" && flow.decision === "block";
       results.push({
         id: fixture.id, name: fixture.name, description: fixture.description,
-        pageUrl, detected, findings: report.findings,
+        pageUrl, baselineDecision: baseline.decision, baselineAction: baseline.action,
+        detected, findings: report.findings,
         policyDecision: action.decision, policyReason: action.reasonCode,
         dataFlowDecision: flow.decision, dataFlowReason: flow.reasonCode, passed
       });
