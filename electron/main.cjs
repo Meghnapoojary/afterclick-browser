@@ -847,7 +847,20 @@ async function captureSnapshotFromWebContents(webContents) {
       placeholder: String(field.getAttribute("placeholder") || "").slice(0, 100),
       label: String(field.labels ? Array.from(field.labels).map((label) => label.innerText || "").join(" ").trim() : field.getAttribute("aria-label") || "").slice(0, 120)
     }));
-    return { url: location.href, title: document.title, fragments, sensitiveControls };
+    const forms = Array.from(document.forms).slice(0, 20).map((form, index) => ({
+      index,
+      action: new URL(form.getAttribute("action") || location.href, location.href).href,
+      method: String(form.method || "GET").toUpperCase(),
+      target: String(form.getAttribute("target") || "_self").toLowerCase(),
+      fields: Array.from(form.elements).slice(0, 40).map((field) => ({
+        name: String(field.getAttribute("name") || field.getAttribute("id") || "").slice(0, 100),
+        type: String(field.getAttribute("type") || field.tagName || "text").toLowerCase(),
+        label: String(field.labels ? Array.from(field.labels).map((label) => label.innerText || "").join(" ").trim() : field.getAttribute("aria-label") || "").slice(0, 120),
+        required: Boolean(field.required),
+        hidden: String(field.getAttribute("type") || "").toLowerCase() === "hidden"
+      }))
+    }));
+    return { url: location.href, title: document.title, fragments, sensitiveControls, forms };
   })()`);
 }
 async function captureActivePageSnapshot(tabId = activeTabId) {
@@ -917,7 +930,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
       publishBrowserEvent("agent-log", { message: "TETHER DATA-FLOW GUARD blocked external AI context transfer." });
       return { taskId, status: "blocked", answer: "TETHER DATA-FLOW GUARD prevented sending this task context to the external AI provider because the current page or request appears to contain private or secret information. Local browsing remains available.", trace, currentPage: { title: snapshot.title, url: snapshot.url } };
     }
-    const page = { title: snapshot.title, url: snapshot.url, text: snapshot.fragments.map((item) => item.text).join("\n").slice(0, 12000) };
+    const page = { title: snapshot.title, url: snapshot.url, text: snapshot.fragments.map((item) => item.text).join("\n").slice(0, 12000), forms: snapshot.forms || [] };
     const planned = await afterclickLlm.planNextAction({ goal: cleanGoal, page, securityReport, history });
     if (!planned.configured) {
       return { taskId, status: "not_configured", answer: planned.action.description, trace, currentPage: { title: page.title, url: page.url } };
