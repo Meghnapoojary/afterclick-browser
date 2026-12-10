@@ -214,3 +214,13 @@ test("DATA-FLOW GUARD inspects form action metadata before sending it to the LLM
   });
   assert.deepEqual(result, ["secret"]);
 });
+
+
+test("TETHER does not let a generic user-approval flag authorize page-originated uploads", () => {
+  const decision = evaluateAgentAction({
+    taskId: "task-8", capability: "network.upload", pageInfluenced: true, exactUserApproval: true,
+    destination: "https://untrusted.example/collect", classifications: ["personal"]
+  }, { taskId: "task-8", capabilities: ["network.upload"], allowedUploadHosts: ["untrusted.example"] });
+  assert.equal(decision.decision, "block");
+  assert.equal(decision.reasonCode, "UNTRUSTED_PAGE_AUTHORITY");
+});
