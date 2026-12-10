@@ -914,3 +914,22 @@ body, .app-shell { background: var(--bg); color: var(--text); }
 .tether-answer > div { display:flex; align-items:center; gap:6px; color:#347f73; font:800 8px 'DM Mono',monospace; letter-spacing:.08em; }
 .tether-answer p { margin:7px 0 0; color:#3e4d49; font-size:10px; line-height:1.6; white-space:pre-wrap; }
 .tether-answer small { display:block; margin-top:7px; color:#89725e; font-size:8px; }
+
+.tether-arena { margin-top:10px; padding:10px; border:1px solid #d5e2df; border-radius:10px; background:#fff; }
+.tether-arena-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.tether-arena-head > div { display:flex; flex-direction:column; gap:3px; }
+.tether-arena-head b { color:#314e48; font:800 8px 'DM Mono',monospace; letter-spacing:.12em; }
+.tether-arena-head small { color:#71817d; font-size:8px; }
+.tether-arena-head button { display:inline-flex; align-items:center; gap:5px; padding:7px 9px; border:0; border-radius:8px; color:#fff; background:#347f73; font-size:8px; font-weight:750; cursor:pointer; }
+.tether-arena-head button:disabled { opacity:.6; cursor:wait; }
+.tether-arena-score { display:flex; align-items:baseline; gap:6px; margin:10px 0 7px; padding:9px; border-radius:8px; background:#f0f7f4; }
+.tether-arena-score b { color:#277760; font:800 19px 'DM Mono',monospace; }
+.tether-arena-score span { color:#46645b; font-size:9px; }
+.tether-arena-score small { margin-left:auto; color:#688078; font-size:8px; }
+.tether-arena-result { display:flex; align-items:flex-start; gap:8px; padding:8px 0; border-top:1px solid #f0efec; }
+.tether-arena-result > span { flex:0 0 auto; padding:3px 5px; border-radius:4px; font:800 8px 'DM Mono',monospace; }
+.arena-pass { color:#26735b; background:#e8f5ef; }
+.arena-fail { color:#a64f39; background:#fff0e9; }
+.tether-arena-result > div { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.tether-arena-result b { color:#4b4b46; font-size:8px; }
+.tether-arena-result small { color:#7b817b; font-size:8px; line-height:1.4; }
