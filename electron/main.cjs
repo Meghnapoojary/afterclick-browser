@@ -1099,6 +1099,9 @@ async function approvePendingFormSubmission(token) {
   }
   const paymentContext = /(?:checkout|payment|billing|cart|purchase|stripe|paypal|razorpay)/i.test(form.pageUrl + " " + form.actionUrl);
   const crossOriginHiddenFields = new URL(form.pageUrl).origin !== new URL(form.actionUrl).origin && form.fields.some((field) => field.hidden);
+  const classifications = tetherSecurity.classifyPageDataForEgress({
+    url: form.pageUrl, fragments: [], sensitiveControls: form.fields
+  }, form.actionUrl, BASE_URL, { includePersonalControls: true });
   if (form.prohibitedFields.length || form.target !== "_self" ||
       !["GET", "POST"].includes(form.method) || form.enctype.includes("multipart") || paymentContext || crossOriginHiddenFields ||
       (classifications.includes("personal") && form.method !== "POST") || !tetherSecurity.isPublicHttpUrl(form.actionUrl)) {
@@ -1107,9 +1110,6 @@ async function approvePendingFormSubmission(token) {
   const snapshot = await captureActivePageSnapshot(pending.tabId);
   const report = tetherSecurity.scanPage(snapshot);
   if (report.risk === "high") throw new Error("TETHER blocked submission because PAGE X-RAY found high-risk instructions on this page.");
-  const classifications = tetherSecurity.classifyPageDataForEgress({
-    url: form.pageUrl, fragments: [], sensitiveControls: form.fields
-  }, form.actionUrl, BASE_URL, { includePersonalControls: true });
   if (classifications.includes("secret")) throw new Error("TETHER blocked transmission of data classified as a secret.");
   const permission = { taskId: pending.taskId, capabilities: ["form.submit"] };
   const actionDecision = tetherSecurity.evaluateAgentAction({
