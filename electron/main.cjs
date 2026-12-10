@@ -861,7 +861,7 @@ async function captureSnapshotFromWebContents(webContents) {
     }));
     const forms = Array.from(document.forms).slice(0, 20).map((form, index) => ({
       index,
-      action: new URL(form.getAttribute("action") || location.href, location.href).href,
+      action: (() => { try { return new URL(form.getAttribute("action") || location.href, location.href).href; } catch { return String(form.getAttribute("action") || "").slice(0, 1000); } })(),
       method: String(form.method || "GET").toUpperCase(),
       target: String(form.getAttribute("target") || "_self").toLowerCase(),
       fields: Array.from(form.elements).slice(0, 40).map((field) => ({
