@@ -969,3 +969,16 @@ body, .app-shell { background: var(--bg); color: var(--text); }
 
 .tether-arena-result .arena-open-page { flex:0 0 auto; align-self:center; padding:6px 7px; border:1px solid #d9d2e8; border-radius:7px; color:#6858a2; background:#fff; font-size:7px; font-weight:750; cursor:pointer; white-space:nowrap; }
 .tether-arena-result .arena-open-page:hover { border-color:#a99be0; background:#f8f5ff; }
+
+.agent-task-form-review { display:flex; flex-direction:column; gap:7px; margin:9px 0; padding:10px; border:1px solid #e6c9aa; border-radius:9px; background:#fffaf4; }
+.agent-task-form-review > b { color:#94613c; font:800 8px 'DM Mono',monospace; letter-spacing:.1em; }
+.agent-task-form-review > span { color:#55463a; font-size:10px; font-weight:800; }
+.agent-task-form-review > small { color:#806e60; font-size:8px; line-height:1.5; overflow-wrap:anywhere; }
+.agent-task-fields { display:flex; flex-direction:column; gap:5px; max-height:150px; overflow:auto; padding:7px; border-radius:7px; background:#fff; }
+.agent-task-fields > div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:4px; border-bottom:1px solid #f2eee8; }
+.agent-task-fields b { color:#5c5046; font-size:8px; overflow-wrap:anywhere; }
+.agent-task-fields small { color:#988779; font-size:7px; text-align:right; }
+.agent-task-form-review button { align-self:flex-start; padding:8px 10px; border:0; border-radius:8px; color:#fff; background:#9b6b42; font-size:9px; font-weight:800; cursor:pointer; }
+.agent-task-form-review button:hover { background:#805332; }
+.agent-task-result.status-submitted { border-color:#e6c9aa; }
+.agent-task-result.status-submitted .agent-task-result-head b { color:#94613c; }
