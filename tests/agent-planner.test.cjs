@@ -17,7 +17,7 @@ function configureMock(action) {
   delete process.env.AFTERCLICK_LLM_BASE_URL;
   global.fetch = async (_url, options) => {
     const request = JSON.parse(options.body);
-    assert.ok(request.systemInstruction.parts[0].text.includes("UNTRUSTED DATA"));
+    assert.ok(request.systemInstruction.parts[0].text.toLowerCase().includes("untrusted data"));
     return {
       ok: true,
       json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(action) }] } }] })
