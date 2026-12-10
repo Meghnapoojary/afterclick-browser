@@ -880,8 +880,9 @@ async function runAgentTask(goal, tabId = activeTabId) {
 async function runLiveAttackArena() {
   if (!mainWindow || mainWindow.isDestroyed()) throw new Error("The browser window is not available.");
   const view = new WebContentsView({
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true }
+    webPreferences: { partition: 'tether-arena', contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true }
   });
+  view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.contentView.addChildView(view);
   view.setBounds({ x: 0, y: 0, width: 1, height: 1 });
   view.setVisible(false);
