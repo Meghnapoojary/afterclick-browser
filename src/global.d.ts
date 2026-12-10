@@ -121,7 +121,7 @@ declare global {
       summarizePage: () => Promise<{ title: string; url?: string; summary: string }>;
       scanActivePage: () => Promise<{ pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string }>;
       openAttackFixture: (id: string) => Promise<string>;
-      runAttackArena: () => Promise<{ results: { id: string; name: string; description: string; detected: boolean; policyDecision: string; policyReason: string; dataFlowDecision: string; dataFlowReason: string; passed: boolean; findings: { id: string; severity: string; category: string; reason: string; evidence: string }[] }[]; total: number; passed: number; failed: number; disclaimer: string }>;
+      runAttackArena: () => Promise<{ results: { id: string; name: string; description: string; detected: boolean; policyDecision: string; policyReason: string; dataFlowDecision: string; dataFlowReason: string; passed: boolean; findings: { id: string; severity: string; category: string; source: string; reason: string; evidence: string }[] }[]; total: number; passed: number; failed: number; disclaimer: string }>;
       askPage: (question: string) => Promise<{ configured: boolean; answer: string; model: string | null; provider?: string }>;
       openLedger: () => Promise<string>;
       resetDemo: () => Promise<boolean>;
