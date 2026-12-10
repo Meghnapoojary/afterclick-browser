@@ -66,7 +66,7 @@ The appointment workflow remains a controlled local demonstration:
 - The AI agent currently researches public websites and can submit a narrowly supported public form after exact user approval. It does not click arbitrary controls, fill form values, submit password/file/payment forms, upload/download files, purchase, send messages, access other tabs, inspect local files or read browser secrets.
 - Consequential website actions pause for manual review. Supported public form submissions require the user to fill values manually and then approve the exact destination and field list; the page/form fingerprint is revalidated before submission.
 - DATA-FLOW GUARD protects the current LLM context boundary and policy-tested sensitive egress paths. It is not universal network-level data-loss prevention for every website request or manual user action.
-- PAGE X-RAY is heuristic and can miss attacks or produce false positives. Scanning does not stop website JavaScript or guarantee a site is safe.
+- PAGE X-RAY is heuristic and can miss attacks or produce false positives. Its current snapshot covers the top-level document; cross-origin iframe and shadow-DOM content are not comprehensively inspected. Scanning does not stop website JavaScript or guarantee a site is safe.
 - Attack Arena is a regression harness, not an independent penetration test or security certification.
 - Appointment providers, payments and ledger records are local test fixtures. No real appointment is created and no real payment is processed.
 - Persistent storage, full privileged-action mediation for arbitrary website controls, robust DNS rebinding protection, code signing, dependency review, privacy review and independent security testing remain production-hardening work.
