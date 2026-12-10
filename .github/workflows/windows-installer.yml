@@ -13,6 +13,10 @@ on:
       - 'tether/**'
   workflow_dispatch:
 
+concurrency:
+  group: afterclick-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
