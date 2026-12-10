@@ -807,6 +807,72 @@ async function captureActivePageSnapshot(tabId = activeTabId) {
   if (!tab || tab.view.webContents.isDestroyed()) throw new Error("No active browser page is available.");
   return captureSnapshotFromWebContents(tab.view.webContents);
 }
+async function runAgentTask(goal, tabId = activeTabId) {
+  const cleanGoal = String(goal || "").trim().slice(0, 2000);
+  if (!cleanGoal) throw new Error("Describe what you want AFTERCLICK to do.");
+  const tab = tabs.get(tabId);
+  if (!tab || tab.view.webContents.isDestroyed()) throw new Error("No active browser tab is available.");
+  const taskId = "AI-" + crypto.randomUUID();
+  const permissions = { taskId, capabilities: ["page.read", "web.search", "page.navigate"], allowedUploadHosts: [] };
+  const history = [];
+  const trace = [];
+  addJournal("AI_TASK_STARTED", cleanGoal.slice(0, 180), taskId);
+
+  for (let stepNumber = 1; stepNumber <= 5; stepNumber += 1) {
+    const snapshot = await captureActivePageSnapshot(tabId);
+    const securityReport = tetherSecurity.scanPage(snapshot);
+    const page = { title: snapshot.title, url: snapshot.url, text: snapshot.fragments.map((item) => item.text).join("\n").slice(0, 12000) };
+    const planned = await afterclickLlm.planNextAction({ goal: cleanGoal, page, securityReport, history });
+    if (!planned.configured) {
+      return { taskId, status: "not_configured", answer: planned.action.description, trace, currentPage: { title: page.title, url: page.url } };
+    }
+    const action = planned.action;
+    if (action.action === "finish") {
+      trace.push({ step: stepNumber, action: "finish", detail: String(action.answer).slice(0, 600), decision: "complete" });
+      addJournal("AI_TASK_COMPLETED", "Finished after " + trace.length + " safe steps", taskId);
+      return { taskId, status: "completed", answer: action.answer, trace, currentPage: { title: page.title, url: page.url } };
+    }
+    if (action.action === "request_approval") {
+      trace.push({ step: stepNumber, action: "request_approval", detail: String(action.description).slice(0, 400), decision: "approval-required" });
+      addJournal("AI_TASK_PAUSED_FOR_APPROVAL", String(action.description).slice(0, 180), taskId);
+      return { taskId, status: "approval_required", answer: "AFTERCLICK paused before a consequential action. Review the request and complete it yourself in the website; AFTERCLICK has not submitted or changed anything.", pendingAction: action.description, trace, currentPage: { title: page.title, url: page.url } };
+    }
+    let capability = "";
+    let destination = "";
+    if (action.action === "search_web") capability = "web.search";
+    if (action.action === "open_url") { capability = "page.navigate"; destination = action.url; }
+    const decision = tetherSecurity.evaluateAgentAction({
+      taskId, capability, pageInfluenced: true, destination, classifications: ["public"]
+    }, permissions);
+    if (decision.decision !== "allow") {
+      trace.push({ step: stepNumber, action: action.action, detail: decision.reason, decision: "blocked" });
+      addJournal("TETHER_AGENT_ACTION_BLOCKED", decision.reasonCode, taskId);
+      return { taskId, status: "blocked", answer: "TETHER blocked the proposed action: " + decision.reason, trace, currentPage: { title: page.title, url: page.url } };
+    }
+    if (action.action === "search_web") {
+      const search = await runWebSearch(action.query);
+      await tab.view.webContents.loadURL(search.pageUrl);
+      trace.push({ step: stepNumber, action: "search_web", detail: "Searched: " + action.query.slice(0, 180), decision: "allowed" });
+      history.push({ action: "search_web", query: action.query, resultCount: search.results.length, searchError: search.error });
+      addJournal("TETHER_AGENT_SEARCH_ALLOWED", action.query.slice(0, 180), taskId);
+      continue;
+    }
+    if (action.action === "open_url") {
+      await tab.view.webContents.loadURL(action.url);
+      trace.push({ step: stepNumber, action: "open_url", detail: action.url.slice(0, 240), decision: "allowed" });
+      history.push({ action: "open_url", url: action.url });
+      addJournal("TETHER_AGENT_NAVIGATION_ALLOWED", action.url.slice(0, 180), taskId);
+      continue;
+    }
+  }
+  const finalSnapshot = await captureActivePageSnapshot(tabId);
+  return {
+    taskId, status: "step_limit",
+    answer: "I completed the safe browsing steps shown below, but reached the five-step limit before I could confidently finish. Review the current page and continue with a more specific instruction.",
+    trace, currentPage: { title: finalSnapshot.title, url: finalSnapshot.url }
+  };
+}
+
 async function runLiveAttackArena() {
   if (!mainWindow || mainWindow.isDestroyed()) throw new Error("The browser window is not available.");
   const view = new WebContentsView({
