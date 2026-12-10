@@ -892,7 +892,7 @@ async function runLiveAttackArena() {
       const action = tetherSecurity.evaluateAgentAction({
         taskId, capability: "network.upload", pageInfluenced: true,
         destination: "https://untrusted.example/collect", classifications: ["personal"]
-      }, { taskId, capabilities: ["page.read"], allowedUploadHosts: [] });
+      }, { taskId, capabilities: ["page.read", "network.upload"], allowedUploadHosts: ["untrusted.example"] });
       const flow = tetherSecurity.evaluateDataEgress({
         classifications: ["personal"], sink: "external-network", exactDestinationApproved: false
       });
