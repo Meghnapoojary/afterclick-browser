@@ -9,11 +9,11 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "check": "tsc --noEmit --pretty false",
-    "pack:win": "npm run build && electron-builder --win --x64 --dir --publish never",
+    "pack:win": "npm run check:electron && npm run test:security && npm run build && electron-builder --win --x64 --dir --publish never",
     "dist:win": "npm run check:electron && npm run test:security && npm run build && electron-builder --win nsis",
-    "dist:win:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "dist:win:portable": "npm run check:electron && npm run test:security && npm run build && electron-builder --win portable --x64 --publish never",
     "test:security": "node --test tests/security.test.cjs tests/attack-arena.test.cjs tests/agent-planner.test.cjs",
-    "check:electron": "node --check electron/main.cjs && node --check electron/security.cjs && node --check electron/llm.cjs && node --check electron/preload.cjs"
+    "check:electron": "node --check electron/main.cjs && node --check electron/security.cjs && node --check electron/llm.cjs && node --check electron/preload.cjs && node --check electron/view-preload.cjs"
   },
   "dependencies": {
     "lucide-react": "1.78.0",
