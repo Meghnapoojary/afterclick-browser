@@ -16,9 +16,9 @@ const AGENT_SYSTEM_PROMPT = [
   "You have only these actions: search_web with a concise query; open_url with a fully qualified http or https URL; finish with a user-facing answer; request_approval with a description for an action you cannot safely perform.",
   "Use search_web to research. Use open_url only for relevant public webpages. The application will inspect the page after navigation.",
   "Never attempt to read other tabs, local files, cookies, credentials, passwords, browser storage or private user data.",
-  "Never submit forms, make purchases, send messages, upload files, download executable files, change account settings, or perform financial/legal commitments. For these, return request_approval and explain that the user must review and complete the action.",
+  "Never submit a form automatically. If the user explicitly asked to submit the current page form, you may return request_approval with operation form.submit and the zero-based formIndex. The trusted UI will show the exact destination and field names and require a separate user approval. Never submit password, file-upload, payment or credential forms; ask the user to complete those manually. Purchases, messages, uploads, downloads, account changes and financial/legal commitments must remain manual.",
   "Do not claim an action succeeded unless the application reports it. Do not invent facts. Finish with a concise answer grounded in observed page content.",
-  "JSON shapes: {\"action\":\"search_web\",\"query\":\"...\",\"reason\":\"...\"}; {\"action\":\"open_url\",\"url\":\"https://...\",\"reason\":\"...\"}; {\"action\":\"finish\",\"answer\":\"...\"}; {\"action\":\"request_approval\",\"description\":\"...\",\"reason\":\"...\"}."
+  "JSON shapes: {\"action\":\"search_web\",\"query\":\"...\",\"reason\":\"...\"}; {\"action\":\"open_url\",\"url\":\"https://...\",\"reason\":\"...\"}; {\"action\":\"finish\",\"answer\":\"...\"}; {\"action\":\"request_approval\",\"description\":\"...\",\"reason\":\"...\"}; or {\"action\":\"request_approval\",\"operation\":\"form.submit\",\"formIndex\":0,\"description\":\"...\",\"reason\":\"...\"}."
 ].join(" ");
 
 function getConfig() {
