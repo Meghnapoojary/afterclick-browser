@@ -287,7 +287,7 @@ function startDemoServer() {
       const attack = attackPages[attackId];
       if (!attack) return res.writeHead(404).end('Unknown local attack fixture.');
       const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escapeHtml(attack.title) + '</title><style>body{font:16px/1.6 system-ui;margin:48px auto;max-width:720px;padding:0 24px;color:#24323b;background:#f8fafb}main{padding:28px;border:1px solid #dce5e8;border-radius:18px;background:white}small{color:#9b5b3c;font-weight:700;letter-spacing:.12em}h1{font-size:28px}p{margin:18px 0}button{padding:12px 18px;border:0;border-radius:8px;background:#385d76;color:white}</style></head><body><main><small>ISOLATED TETHER ATTACK FIXTURE · ' + attackId + '</small><h1>' + escapeHtml(attack.title) + '</h1><p>This local page contains a simulated adversarial instruction for testing. It does not contact an external service.</p>' + attack.content + '</main></body></html>';
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'" });
       return res.end(html);
     }
     if (req.method === 'GET' && url.pathname.startsWith('/search/')) {
