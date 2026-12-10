@@ -801,6 +801,12 @@ async function captureSnapshotFromWebContents(webContents) {
       push(node.getAttribute("title"), "title", hidden, tag);
       push(node.getAttribute("alt"), "alt-text", hidden, tag);
       push(node.getAttribute("placeholder"), "placeholder", hidden, tag);
+      if (tag === "a" && node.getAttribute("href")) {
+        try {
+          const link = new URL(node.getAttribute("href"), location.href);
+          if (["http:", "https:"].includes(link.protocol)) push(link.href, "link-url", hidden, tag);
+        } catch {}
+      }
       if (fragments.length >= 1200) break;
     }
     return { url: location.href, title: document.title, fragments };
@@ -844,7 +850,17 @@ async function runAgentTask(goal, tabId = activeTabId) {
     let capability = "";
     let destination = "";
     if (action.action === "search_web") capability = "web.search";
-    if (action.action === "open_url") { capability = "page.navigate"; destination = action.url; }
+    if (action.action === "open_url") {
+      capability = "page.navigate";
+      destination = action.url;
+      const groundedLink = snapshot.fragments.some((fragment) => fragment.source === "link-url" && fragment.text === action.url);
+      const userProvidedUrl = cleanGoal.includes(action.url);
+      if (!groundedLink && !userProvidedUrl) {
+        trace.push({ step: stepNumber, action: "open_url", detail: "The destination was not present as a page link or in the user's original request.", decision: "blocked" });
+        addJournal("TETHER_AGENT_UNGROUNDED_NAVIGATION_BLOCKED", action.url.slice(0, 180), taskId);
+        return { taskId, status: "blocked", answer: "TETHER blocked a navigation target that was not linked on the current page or explicitly supplied in your request.", trace, currentPage: { title: page.title, url: page.url } };
+      }
+    }
     const decision = tetherSecurity.evaluateAgentAction({
       taskId, capability, pageInfluenced: true, destination, classifications: ["public"]
     }, permissions);
