@@ -1124,8 +1124,17 @@ async function approvePendingFormSubmission(token) {
   const script = "(() => { const form = Array.from(document.forms)[" + pending.formIndex + "];" +
     " if (!form || !form.checkValidity()) return false; form.requestSubmit(); return true; })()";
   tab.agentApprovedFormDestination = form.actionUrl;
-  const submitted = await tab.view.webContents.executeJavaScript(script);
-  if (!submitted) throw new Error("The form is incomplete or browser validation prevented submission. Review the fields and run the task again.");
+  const formNavigationTimeout = setTimeout(() => {
+    if (tab.agentApprovedFormDestination === form.actionUrl) tab.agentApprovedFormDestination = null;
+  }, 15000);
+  formNavigationTimeout.unref?.();
+  let submitted = false;
+  try { submitted = await tab.view.webContents.executeJavaScript(script); }
+  catch (error) { tab.agentApprovedFormDestination = null; throw error; }
+  if (!submitted) {
+    tab.agentApprovedFormDestination = null;
+    throw new Error("The form is incomplete or browser validation prevented submission. Review the fields and run the task again.");
+  }
   addJournal("TETHER_USER_APPROVED_FORM_SUBMISSION", "Trusted UI approved " + form.method + " to " + new URL(form.actionUrl).host, pending.taskId);
   publishBrowserEvent("agent-log", { message: "TETHER authorized the exact form submission after your approval. Check the website response to verify the outcome." });
   return { taskId: pending.taskId, status: "submitted", method: form.method, actionUrl: form.actionUrl };
