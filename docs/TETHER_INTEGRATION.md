@@ -35,6 +35,7 @@ Restart AFTERCLICK after changing .env. Without an API key, browsing, PAGE X-RAY
 
     npm ci
     npm run check
+    npm run check:electron
     npm run test:security
     npm run build
     npm run dev
