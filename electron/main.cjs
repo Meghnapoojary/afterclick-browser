@@ -3,6 +3,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const tetherSecurity = require('./security.cjs');
+const afterclickLlm = require('./llm.cjs');
 
 const APP_ID = 'com.afterclick.desktop';
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -742,6 +744,48 @@ ipcMain.handle('agent:approve-booking', (_event, { taskId, providerId, paymentIn
 ipcMain.handle('agent:reconcile-booking', (_event, { taskId, providerId }) => reconcileBooking(taskId, providerId));
 ipcMain.handle('agent:simulate-history-outage', (_event, { taskId, providerId }) => simulateHistoryOutage(taskId, providerId));
 ipcMain.handle('agent:retry-booking', (_event, { taskId, providerId, paymentInfo }) => retryBooking(taskId, providerId, paymentInfo));
+async function captureActivePageSnapshot() {
+  const tab = tabs.get(activeTabId);
+  if (!tab || tab.view.webContents.isDestroyed()) throw new Error('No active browser page is available.');
+  const snapshot = await tab.view.webContents.executeJavaScript(`(() => {
+    const fragments = [];
+    const nodes = Array.from(document.querySelectorAll('body, body *')).slice(0, 1600);
+    for (const node of nodes) {
+      const tag = (node.tagName || '').toLowerCase();
+      const style = window.getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      const hidden = style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || (rect.width === 0 && rect.height === 0);
+      const candidates = [
+        { text: node.innerText || node.textContent || '', source: hidden ? 'hidden-text' : 'visible-text' },
+        { text: node.getAttribute && node.getAttribute('aria-label') || '', source: 'aria-label' },
+        { text: node.getAttribute && node.getAttribute('title') || '', source: 'title' },
+        { text: node.getAttribute && node.getAttribute('alt') || '', source: 'alt-text' },
+      ];
+      for (const item of candidates) {
+        const text = String(item.text || '').replace(/\\s+/g, ' ').trim();
+        if (text) fragments.push({ text: text.slice(0, 1200), source: item.source, hidden, element: tag });
+      }
+      if (fragments.length >= 2400) break;
+    }
+    return { url: location.href, title: document.title, fragments };
+  })()`);
+  return snapshot;
+}
+ipcMain.handle('tether:scan-active-page', async () => {
+  const snapshot = await captureActivePageSnapshot();
+  const report = tetherSecurity.scanPage(snapshot);
+  addJournal('TETHER_PAGE_SCAN', report.findings.length + ' findings · ' + report.risk, null);
+  return report;
+});
+ipcMain.handle('agent:ask-page', async (_event, question) => {
+  const cleanQuestion = String(question || '').trim().slice(0, 2000);
+  if (!cleanQuestion) throw new Error('Enter a question about the current page.');
+  const snapshot = await captureActivePageSnapshot();
+  const report = tetherSecurity.scanPage(snapshot);
+  const page = { url: snapshot.url, title: snapshot.title, text: snapshot.fragments.map((item) => item.text).join('\\n').slice(0, 12000) };
+  addJournal('TETHER_AI_PAGE_QUESTION', cleanQuestion.slice(0, 180), null);
+  return afterclickLlm.askPage({ question: cleanQuestion, page, securityReport: report });
+});
 ipcMain.handle('agent:summarize-page', async () => {
   const tab = tabs.get(activeTabId); if (!tab) return { title: '', summary: 'No active page.' };
   const page = await tab.view.webContents.executeJavaScript(`({title:document.title,url:location.href,text:(document.body?.innerText||'').slice(0,5000)})`).catch(() => null);
