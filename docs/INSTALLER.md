@@ -14,14 +14,16 @@ AFTERCLICK uses Electron Builder with the Windows NSIS target. The installer is 
 From the project root, either double-click `build-installer.bat`, or run:
 
 ```powershell
-npm install
+npm ci
+npm run check:electron
+npm run test:security
 npm run dist:win
 ```
 
 The build first runs the TypeScript/Vite production build, then packages the Electron app. The installer is written to:
 
 ```text
-release/AFTERCLICK-Setup-0.6.1-x64.exe
+release/AFTERCLICK-Setup-0.6.2-x64.exe
 ```
 
 To create an unpacked package directory for troubleshooting:
@@ -38,7 +40,7 @@ npm run dist:win:portable
 
 ## GitHub Actions
 
-The workflow at `.github/workflows/windows-installer.yml` builds a Windows x64 NSIS installer when code is pushed to `main`, or when manually started from the Actions tab. Each successful run uploads an `AFTERCLICK-Windows-Installer` artifact.
+The workflow at `.github/workflows/windows-installer.yml` builds a Windows x64 NSIS installer when code is pushed to `main` or a `tether/**` development branch, on pull requests targeting those branches, or when manually started from the Actions tab. Each successful run uploads an `AFTERCLICK-Windows-Installer` artifact.
 
 To publish a downloadable GitHub Release:
 
@@ -47,8 +49,8 @@ To publish a downloadable GitHub Release:
 3. Create and push a version tag that matches the package version, for example:
 
    ```bash
-   git tag v0.6.1
-   git push origin v0.6.1
+   git tag v0.6.2
+   git push origin v0.6.2
    ```
 
 4. The workflow builds the installer and attaches the `.exe` to the GitHub Release for that tag.
