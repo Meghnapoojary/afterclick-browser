@@ -968,16 +968,18 @@ async function runAgentTask(goal, tabId = activeTabId) {
             const form = await inspectFormForApproval(tabId, action.formIndex);
             const paymentContext = /(?:checkout|payment|billing|cart|purchase|stripe|paypal|razorpay)/i.test(form.pageUrl + " " + form.actionUrl);
             const crossOriginHiddenFields = new URL(form.pageUrl).origin !== new URL(form.actionUrl).origin && form.fields.some((field) => field.hidden);
+            const formClassifications = tetherSecurity.classifyPageDataForEgress({
+              url: form.pageUrl, fragments: [], sensitiveControls: form.fields
+            }, form.actionUrl, BASE_URL, { includePersonalControls: true });
+            const personalGetForm = formClassifications.includes("personal") && form.method !== "POST";
             const safeForm = ["GET", "POST"].includes(form.method) && form.target === "_self" &&
-              !form.enctype.includes("multipart") && !paymentContext && !crossOriginHiddenFields && tetherSecurity.isPublicHttpUrl(form.actionUrl);
+              !form.enctype.includes("multipart") && !paymentContext && !crossOriginHiddenFields &&
+              !personalGetForm && tetherSecurity.isPublicHttpUrl(form.actionUrl);
             if (form.prohibitedFields.length) {
               pendingAction = "This form contains password, file-upload or payment/credential fields. TETHER will not submit it; complete it manually if you trust the site.";
             } else if (!safeForm) {
-              pendingAction = "This form uses an unsupported method, target, upload encoding, cross-origin hidden fields or non-public destination. TETHER will not submit it.";
+              pendingAction = "This form uses an unsupported method, target, upload encoding, cross-origin hidden fields, personal-data GET submission or non-public destination. TETHER will not submit it.";
             } else {
-              const formClassifications = tetherSecurity.classifyPageDataForEgress({
-                url: form.pageUrl, fragments: [], sensitiveControls: form.fields
-              }, form.actionUrl, BASE_URL, { includePersonalControls: true });
               if (formClassifications.includes("secret")) {
                 pendingAction = "The form destination or metadata appears to contain a secret. TETHER will not transmit it.";
               } else {
@@ -1099,7 +1101,7 @@ async function approvePendingFormSubmission(token) {
   const crossOriginHiddenFields = new URL(form.pageUrl).origin !== new URL(form.actionUrl).origin && form.fields.some((field) => field.hidden);
   if (form.prohibitedFields.length || form.target !== "_self" ||
       !["GET", "POST"].includes(form.method) || form.enctype.includes("multipart") || paymentContext || crossOriginHiddenFields ||
-      !tetherSecurity.isPublicHttpUrl(form.actionUrl)) {
+      (classifications.includes("personal") && form.method !== "POST") || !tetherSecurity.isPublicHttpUrl(form.actionUrl)) {
     throw new Error("TETHER blocked this unsupported or sensitive form.");
   }
   const snapshot = await captureActivePageSnapshot(pending.tabId);
