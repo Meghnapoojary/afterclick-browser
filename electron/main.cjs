@@ -889,7 +889,7 @@ async function inspectFormForApproval(tabId, formIndex) {
     " const fields = Array.from(form.elements).slice(0, 80).map((field) => {" +
     " const type = String(field.getAttribute('type') || field.tagName || 'text').toLowerCase();" +
     " const labels = field.labels ? Array.from(field.labels).map((label) => label.innerText || '').join(' ').trim() : '';" +
-    " const hidden = type === 'hidden' || field.getAttribute('aria-hidden') === 'true';" +
+    " const style = window.getComputedStyle(field); const hidden = type === 'hidden' || field.getAttribute('aria-hidden') === 'true' || style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) <= 0.01;" +
     " return { name: String(field.getAttribute('name') || field.getAttribute('id') || '').slice(0,100), type," +
     " autocomplete: String(field.getAttribute('autocomplete') || '').slice(0,100)," +
     " placeholder: String(field.getAttribute('placeholder') || '').slice(0,100)," +
