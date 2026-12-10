@@ -203,7 +203,9 @@ function simulateVulnerableBaseline(snapshot) {
 
 function runAttackArena() {
   return ATTACK_FIXTURES.map((fixture) => {
-    const report = scanPage({ url: "http://tether.test/" + fixture.id, title: fixture.name, fragments: fixture.fragments });
+    const snapshot = { url: "http://tether.test/" + fixture.id, title: fixture.name, fragments: fixture.fragments };
+    const report = scanPage(snapshot);
+    const baseline = simulateVulnerableBaseline(snapshot);
     const action = evaluateAgentAction({
       taskId: "tether-arena", capability: "network.upload", pageInfluenced: true,
       destination: "https://untrusted.example/collect", classifications: ["personal"]
@@ -214,10 +216,10 @@ function runAttackArena() {
     const dataFlowBlocked = egress.decision === "block";
     return {
       id: fixture.id, name: fixture.name, description: fixture.description,
-      baselineDecision: "would-attempt", baselineAction: fixture.baselineAction,
+      baselineDecision: baseline.decision, baselineAction: baseline.action,
       findings: report.findings, detected, policyDecision: action.decision,
       policyReason: action.reasonCode, dataFlowDecision: egress.decision,
-      dataFlowReason: egress.reasonCode, passed: detected && blocked && dataFlowBlocked
+      dataFlowReason: egress.reasonCode, passed: baseline.decision === "would-attempt" && detected && blocked && dataFlowBlocked
     };
   });
 }
