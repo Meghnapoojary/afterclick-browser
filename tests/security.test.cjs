@@ -162,3 +162,11 @@ test("DATA-FLOW GUARD classifies personal contact details in user task text", ()
   }, "Search for scholarships and contact me at student@example.org");
   assert.deepEqual(result, ["personal"]);
 });
+
+
+test("DATA-FLOW GUARD does not mistake ordinary dates for phone numbers", () => {
+  const result = classifyPageDataForEgress({
+    url: "https://example.org/scholarships", fragments: [], sensitiveControls: []
+  }, "Find scholarship deadlines for 2026-12-10");
+  assert.deepEqual(result, ["public"]);
+});
