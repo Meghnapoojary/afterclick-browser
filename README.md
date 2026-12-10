@@ -100,13 +100,19 @@ Run the security regression suite with `npm run test:security`.
 
 ```mermaid
 flowchart LR
-    U[User command] --> B[Electron browser shell]
+    U[User goal] --> B[Electron browser shell]
     B --> R[React + TypeScript UI]
-    R --> P[Task plan and Goal Contract]
-    P --> A[Approved browser action]
+    R --> G[Goal Contract / AI task]
+    G --> D[DATA-FLOW GUARD]
+    D -->|Public context only| L[LLM planner]
+    L --> C[Capability Firewall]
+    C -->|Allowed search / navigation| A[Main-process browser action]
+    C -->|Blocked / consequential| H[Block or manual review]
+    A --> X[PAGE X-RAY]
+    X -->|Untrusted page data| D
     A --> V[Independent outcome verification]
     V -->|Confirmed| E[Evidence receipt]
-    V -->|Not confirmed| H[Safe recovery / human approval]
+    V -->|Not confirmed| H
     V -->|Inconclusive| Q[UNCERTAIN - no retry]
     H --> V
 ```
@@ -142,6 +148,8 @@ On Windows, `start.bat` is also provided as a convenience launcher.
 
 ```bash
 npm run check
+npm run check:electron
+npm run test:security
 npm run build
 ```
 
