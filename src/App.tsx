@@ -164,7 +164,7 @@ export default function App() {
       if (current?.url && !addressFocused) setAddress(isLocalStartPage(current.url) ? '' : current.url);
     });
     const removeEvents = api.onBrowserEvent((event) => {
-      if (event.type === 'tether-scan' && event.report) setSecurityReport(event.report as NonNullable<typeof securityReport>);
+      if (event.type === 'tether-scan' && event.report && event.tabId === activeTabId) setSecurityReport(event.report as NonNullable<typeof securityReport>);
       if (event.type === 'agent-log' && event.message) addLog(event.message, event.message.toLowerCase().includes('verified') || event.message.toLowerCase().includes('confirmed') ? 'success' : 'neutral');
       if (event.type === 'navigation-error') addLog(`Navigation issue: ${event.message || 'Unknown error'}`, 'warning');
       if (event.type === 'crash') addLog('A page stopped responding. Reload the tab to try again.', 'warning');
@@ -175,7 +175,7 @@ export default function App() {
     });
     const removeCommands = api.onAgentCommand((value) => { void commandHandlerRef.current(value); });
     return () => { removeTabs(); removeEvents(); removeCommands(); };
-  }, [addLog, addressFocused]);
+  }, [addLog, addressFocused, activeTabId]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
