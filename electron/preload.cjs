@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('afterclick', {
   closeTab: (id) => ipcRenderer.invoke('browser:close-tab', id),
   setBrowserBounds: (bounds) => ipcRenderer.send('browser:set-bounds', bounds),
   runResearch: (goal) => ipcRenderer.invoke('agent:run-research', goal),
+  runTask: (goal) => ipcRenderer.invoke('agent:run-task', goal),
   searchWeb: (query) => ipcRenderer.invoke('agent:web-search', query),
   approveBooking: (taskId, providerId, paymentInfo) => ipcRenderer.invoke('agent:approve-booking', { taskId, providerId, paymentInfo }),
   reconcileBooking: (taskId, providerId) => ipcRenderer.invoke('agent:reconcile-booking', { taskId, providerId }),
