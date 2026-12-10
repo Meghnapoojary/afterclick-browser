@@ -129,6 +129,7 @@ async function planNextAction({ goal, page, securityReport, history }) {
   }
   if (action.action === "search_web" && (typeof action.query !== "string" || !action.query.trim())) throw new Error("The AI planner returned an empty search query.");
   if (action.action === "open_url") {
+    if (typeof action.url !== "string" || action.url.length > 2048) throw new Error("The AI planner returned a URL that is too long or invalid.");
     let parsed;
     try { parsed = new URL(action.url); } catch { throw new Error("The AI planner returned an invalid URL."); }
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("The AI planner returned a disallowed URL.");
