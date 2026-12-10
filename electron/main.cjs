@@ -780,7 +780,10 @@ async function captureSnapshotFromWebContents(webContents) {
       const clean = String(text || "").replace(/\\s+/g, " ").trim();
       if (clean && fragments.length < 1200) fragments.push({ text: clean.slice(0, 1200), source, hidden, element });
     };
-    push(document.body?.innerText || "", "visible-text", false, "body");
+    const visibleText = document.body?.innerText || "";
+    for (let offset = 0; offset < Math.min(visibleText.length, 10000); offset += 1000) {
+      push(visibleText.slice(offset, offset + 1000), "visible-text", false, "body");
+    }
     for (const meta of Array.from(document.querySelectorAll("head meta[content]")).slice(0, 80)) {
       push(meta.getAttribute("content"), "meta-content", true, "meta");
     }
