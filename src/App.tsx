@@ -599,7 +599,7 @@ export default function App() {
                 <textarea value={agentGoal} onChange={(event)=>setAgentGoal(event.target.value)} rows={3} maxLength={2000} placeholder="Example: Find the eligibility criteria, application deadline and required documents for this scholarship…" aria-label="Task for AFTERCLICK AI"/>
                 <div><small>Can search and read public webpages. It pauses before purchases, uploads, messages or submissions.</small><button type="submit" disabled={!agentGoal.trim() || isRunningAgentTask}>{isRunningAgentTask ? <LoaderCircle size={13} className="spin"/> : <ArrowUpRight size={13}/>} {isRunningAgentTask ? 'Working…' : 'Run task'}</button></div>
               </form>
-              {agentTask && <div className={\`agent-task-result status-\${agentTask.status}\`}>
+              {agentTask && <div className={`agent-task-result status-\${agentTask.status}`}>
                 <div className="agent-task-result-head"><b>{agentTask.status === 'completed' ? 'TASK COMPLETED' : agentTask.status === 'approval_required' ? 'REVIEW REQUIRED' : agentTask.status === 'blocked' ? 'ACTION BLOCKED BY TETHER' : agentTask.status === 'not_configured' ? 'AI NOT CONFIGURED' : 'TASK PAUSED'}</b><span>{agentTask.trace.length} STEPS</span></div>
                 <p>{agentTask.answer}</p>
                 {agentTask.pendingAction && <div className="agent-task-approval"><b>Manual review needed</b><span>{agentTask.pendingAction}</span><small>No form was submitted and no external action was taken.</small></div>}
