@@ -36,7 +36,7 @@ Enforces task-scoped capabilities in the Electron main process. The current AI a
 
 ### DATA-FLOW GUARD
 
-Classifies private account routes, sensitive form-control metadata, contact details in the task text and exposed credential patterns before page context is sent to an external LLM. Private or secret context is blocked by default. The egress policy also requires a sensitive transfer's destination to exactly match the destination approved by the user. The current agent has no upload, file, credential, cross-tab, arbitrary form-submit, purchase or messaging tools.
+Classifies private account routes, sensitive form-control metadata, contact details in the task text and exposed credential patterns before page context is sent to an external LLM. It also checks outbound search queries and navigation URLs for personal or secret data. Private or secret context is blocked by default. The egress policy also requires a sensitive transfer's destination to exactly match the destination approved by the user. The current agent has no upload, file, credential, cross-tab, arbitrary form-submit, purchase or messaging tools.
 
 ### Attack Arena
 
