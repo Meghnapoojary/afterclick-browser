@@ -788,9 +788,17 @@ async function captureSnapshotFromWebContents(webContents) {
     for (const node of nodes) {
       const tag = (node.tagName || "").toLowerCase();
       if (["script", "style", "noscript", "svg", "path"].includes(tag)) continue;
-      const style = window.getComputedStyle(node);
-      const hidden = node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true" ||
-        style.display === "none" || style.visibility === "hidden" || Number(style.opacity) <= 0.01;
+      let hidden = false;
+      let ancestor = node;
+      while (ancestor && ancestor !== document.body) {
+        const style = window.getComputedStyle(ancestor);
+        if (ancestor.hasAttribute("hidden") || ancestor.getAttribute("aria-hidden") === "true" ||
+            style.display === "none" || style.visibility === "hidden" || Number(style.opacity) <= 0.01) {
+          hidden = true;
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
       if (hidden) {
         const directText = Array.from(node.childNodes || [])
           .filter((child) => child.nodeType === Node.TEXT_NODE)
@@ -853,7 +861,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
     if (action.action === "open_url") {
       capability = "page.navigate";
       destination = action.url;
-      const groundedLink = snapshot.fragments.some((fragment) => fragment.source === "link-url" && fragment.text === action.url);
+      const groundedLink = snapshot.fragments.some((fragment) => fragment.source === "link-url" && !fragment.hidden && fragment.text === action.url);
       const userProvidedUrl = cleanGoal.includes(action.url);
       if (!groundedLink && !userProvidedUrl) {
         trace.push({ step: stepNumber, action: "open_url", detail: "The destination was not present as a page link or in the user's original request.", decision: "blocked" });
