@@ -777,7 +777,7 @@ async function captureSnapshotFromWebContents(webContents) {
   return webContents.executeJavaScript(`(() => {
     const fragments = [];
     const push = (text, source, hidden = false, element = "page") => {
-      const clean = String(text || "").replace(/\s+/g, " ").trim();
+      const clean = String(text || "").replace(/\\s+/g, " ").trim();
       if (clean && fragments.length < 1200) fragments.push({ text: clean.slice(0, 1200), source, hidden, element });
     };
     push(document.body?.innerText || "", "visible-text", false, "body");
