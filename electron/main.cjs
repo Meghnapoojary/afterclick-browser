@@ -933,7 +933,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
       let pendingForm = null;
       let pendingAction = action.description;
       if (action.operation === "form.submit") {
-        const userRequestedSubmit = /\b(submit|apply|register|sign up|send application|place order|confirm booking)\b/i.test(cleanGoal);
+        const userRequestedSubmit = /\b(submit|send application|complete (?:the )?(?:form|application)|apply(?:\s+(?:for|to))?|register me|sign me up|place order|confirm booking)\b/i.test(cleanGoal) && !/\bhow (?:do i|to) apply\b/i.test(cleanGoal);
         if (!userRequestedSubmit) {
           pendingAction = "The AI suggested a form submission, but your original request did not explicitly ask AFTERCLICK to submit. No submission control is available.";
         } else if (securityReport.risk === "high") {
