@@ -955,8 +955,9 @@ async function runAgentTask(goal, tabId = activeTabId) {
           try {
             const form = await inspectFormForApproval(tabId, action.formIndex);
             const paymentContext = /(?:checkout|payment|billing|cart|purchase|stripe|paypal|razorpay)/i.test(form.pageUrl + " " + form.actionUrl);
+            const crossOriginHiddenFields = new URL(form.pageUrl).origin !== new URL(form.actionUrl).origin && form.fields.some((field) => field.hidden);
             const safeForm = ["GET", "POST"].includes(form.method) && form.target === "_self" &&
-              !form.enctype.includes("multipart") && !paymentContext && tetherSecurity.isPublicHttpUrl(form.actionUrl);
+              !form.enctype.includes("multipart") && !paymentContext && !crossOriginHiddenFields && tetherSecurity.isPublicHttpUrl(form.actionUrl);
             if (form.prohibitedFields.length) {
               pendingAction = "This form contains password, file-upload or payment/credential fields. TETHER will not submit it; complete it manually if you trust the site.";
             } else if (!safeForm) {
@@ -1083,8 +1084,9 @@ async function approvePendingFormSubmission(token) {
     throw new Error("The page or form changed after review. TETHER cancelled submission; inspect it again.");
   }
   const paymentContext = /(?:checkout|payment|billing|cart|purchase|stripe|paypal|razorpay)/i.test(form.pageUrl + " " + form.actionUrl);
+  const crossOriginHiddenFields = new URL(form.pageUrl).origin !== new URL(form.actionUrl).origin && form.fields.some((field) => field.hidden);
   if (form.prohibitedFields.length || form.target !== "_self" ||
-      !["GET", "POST"].includes(form.method) || form.enctype.includes("multipart") || paymentContext ||
+      !["GET", "POST"].includes(form.method) || form.enctype.includes("multipart") || paymentContext || crossOriginHiddenFields ||
       !tetherSecurity.isPublicHttpUrl(form.actionUrl)) {
     throw new Error("TETHER blocked this unsupported or sensitive form.");
   }
