@@ -14,12 +14,14 @@ The source package is prepared for a first push. The repository is not created a
 Open PowerShell in the project root and run:
 
 ```powershell
-npm install
+npm ci
 npm run check
+npm run check:electron
+npm run test:security
 npm run build
 ```
 
-The `npm install` step creates `package-lock.json` for repeatable installs. Keep that generated file in the repository. Do not add `node_modules/`, `dist/` or `release/`; they are excluded by `.gitignore`.
+The committed `package-lock.json` makes npm ci repeatable. Keep it in the repository. Do not add `node_modules/`, `dist/` or `release/`; they are excluded by `.gitignore`.
 
 ## First push
 
@@ -29,7 +31,7 @@ After creating the empty repository on GitHub, use its HTTPS URL in place of the
 git init -b main
 git add .
 git status
-git commit -m "Initial commit: AFTERCLICK MVP 0.6.1"
+git commit -m "Initial commit: AFTERCLICK 0.6.2"
 git remote add origin https://github.com/Meghnapoojary/afterclick-browser.git
 git push -u origin main
 ```
@@ -43,13 +45,13 @@ git config --global user.email "your-github-email@example.com"
 
 ## Build and publish the installer
 
-The GitHub Actions workflow runs automatically for pushes to `main`, pull requests targeting `main`, and version tags. A normal branch push uploads the generated `.exe` as a workflow artifact.
+The GitHub Actions workflow runs automatically for pushes to `main` and `tether/**` development branches, pull requests targeting those branches, and version tags. A successful branch build uploads the generated `.exe` as a workflow artifact.
 
 To attach the installer to a GitHub Release after the branch build succeeds:
 
 ```powershell
-git tag v0.6.1
-git push origin v0.6.1
+git tag v0.6.2
+git push origin v0.6.2
 ```
 
 Open the repository's **Actions** tab to watch the build. Open **Releases** after the tagged workflow completes; the Windows setup `.exe` is attached there.

@@ -4,12 +4,18 @@ on:
   push:
     branches:
       - main
+      - 'tether/**'
     tags:
       - 'v*'
   pull_request:
     branches:
       - main
+      - 'tether/**'
   workflow_dispatch:
+
+concurrency:
+  group: afterclick-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

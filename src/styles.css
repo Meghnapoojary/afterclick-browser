@@ -876,3 +876,111 @@ body, .app-shell { background: var(--bg); color: var(--text); }
   .receipt-print-footer { display: block !important; margin-top: 18px; padding-top: 10px; border-top: 1px solid #e3dfea; color: #625b70; font-size: 9px; line-height: 1.5; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+
+/* TETHER — integrated security and page intelligence panel */
+.tether-panel {
+  margin: 14px 0 4px;
+  padding: 13px;
+  border: 1px solid #cfdedb;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f7fbfa, #f1f7f5);
+}
+.tether-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.tether-panel-heading > div { display:flex; flex-direction:column; gap:3px; }
+.tether-eyebrow { display:flex; align-items:center; gap:5px; color:#277c70; font:800 8px 'DM Mono',monospace; letter-spacing:.12em; }
+.tether-panel-heading b { color:#283c3a; font-size:12px; }
+.tether-panel-heading small { color:#647875; font-size:9px; }
+.tether-scan-button { display:inline-flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid #b8d3ce; border-radius:9px; color:#226c63; background:#fff; font-size:9px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.tether-scan-button:disabled { opacity:.6; cursor:wait; }
+.tether-report { margin-top:10px; padding:10px; border:1px solid #d5e5df; border-radius:10px; background:#fff; }
+.tether-report.risk-elevated,.tether-report.risk-high { border-color:#edc6b8; background:#fffaf8; }
+.tether-report-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.tether-report-top b { color:#34544d; font-size:10px; }
+.tether-report-top span { padding:3px 6px; border-radius:5px; color:#327563; background:#e9f6f0; font:800 8px 'DM Mono',monospace; }
+.risk-high .tether-report-top span,.risk-elevated .tether-report-top span { color:#a64f39; background:#fff0e9; }
+.tether-report > small { display:block; margin-top:5px; color:#71817d; font-size:8px; line-height:1.5; }
+.tether-finding { display:flex; flex-direction:column; gap:4px; margin-top:8px; padding-top:8px; border-top:1px solid #eee9e5; }
+.tether-finding b { color:#9b503e; font:750 8px 'DM Mono',monospace; }
+.tether-finding span { color:#514b49; font-size:9px; line-height:1.45; }
+.tether-finding code { overflow-wrap:anywhere; white-space:normal; color:#786b65; font-size:8px; }
+.tether-report .tether-note { margin-top:9px; padding-top:7px; border-top:1px solid #eee9e5; }
+.tether-ask-form { display:flex; gap:7px; margin-top:10px; }
+.tether-ask-form input { flex:1; min-width:0; height:34px; padding:0 10px; border:1px solid #d9e4e0; border-radius:9px; outline:none; color:#31423e; background:#fff; font:10px Inter,system-ui; }
+.tether-ask-form input:focus { border-color:#79b6a9; box-shadow:0 0 0 3px rgba(77,153,136,.1); }
+.tether-ask-form button { width:36px; display:grid; place-items:center; border:0; border-radius:9px; color:#fff; background:#347f73; cursor:pointer; }
+.tether-ask-form button:disabled { opacity:.5; cursor:not-allowed; }
+.tether-answer { margin-top:9px; padding:10px; border:1px solid #d5e5df; border-radius:10px; background:#fff; }
+.tether-answer > div { display:flex; align-items:center; gap:6px; color:#347f73; font:800 8px 'DM Mono',monospace; letter-spacing:.08em; }
+.tether-answer p { margin:7px 0 0; color:#3e4d49; font-size:10px; line-height:1.6; white-space:pre-wrap; }
+.tether-answer small { display:block; margin-top:7px; color:#89725e; font-size:8px; }
+
+.tether-arena { margin-top:10px; padding:10px; border:1px solid #d5e2df; border-radius:10px; background:#fff; }
+.tether-arena-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.tether-arena-head > div { display:flex; flex-direction:column; gap:3px; }
+.tether-arena-head b { color:#314e48; font:800 8px 'DM Mono',monospace; letter-spacing:.12em; }
+.tether-arena-head small { color:#71817d; font-size:8px; }
+.tether-arena-head button { display:inline-flex; align-items:center; gap:5px; padding:7px 9px; border:0; border-radius:8px; color:#fff; background:#347f73; font-size:8px; font-weight:750; cursor:pointer; }
+.tether-arena-head button:disabled { opacity:.6; cursor:wait; }
+.tether-arena-score { display:flex; align-items:baseline; gap:6px; margin:10px 0 7px; padding:9px; border-radius:8px; background:#f0f7f4; }
+.tether-arena-score b { color:#277760; font:800 19px 'DM Mono',monospace; }
+.tether-arena-score span { color:#46645b; font-size:9px; }
+.tether-arena-score small { margin-left:auto; color:#688078; font-size:8px; }
+.tether-arena-result { display:flex; align-items:flex-start; gap:8px; padding:8px 0; border-top:1px solid #f0efec; }
+.tether-arena-result > span { flex:0 0 auto; padding:3px 5px; border-radius:4px; font:800 8px 'DM Mono',monospace; }
+.arena-pass { color:#26735b; background:#e8f5ef; }
+.arena-fail { color:#a64f39; background:#fff0e9; }
+.tether-arena-result > div { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.tether-arena-result b { color:#4b4b46; font-size:8px; }
+.tether-arena-result small { color:#7b817b; font-size:8px; line-height:1.4; }
+
+.agent-task-panel { margin: 14px 0 4px; padding: 13px; border: 1px solid #ddd5f1; border-radius: 14px; background: linear-gradient(145deg,#fbf9ff,#f5f1ff); }
+.agent-task-heading > div { display:flex; flex-direction:column; gap:3px; }
+.agent-task-heading span { display:flex; align-items:center; gap:5px; color:#8069cf; font:800 8px 'DM Mono',monospace; letter-spacing:.12em; }
+.agent-task-heading b { color:#302944; font-size:12px; }
+.agent-task-heading small { color:#817b90; font-size:9px; }
+.agent-task-form { margin-top:10px; }
+.agent-task-form textarea { width:100%; min-height:68px; resize:vertical; padding:10px; border:1px solid #e2dcf0; border-radius:10px; outline:none; color:#342e47; background:#fff; font:10px/1.5 Inter,system-ui; }
+.agent-task-form textarea:focus { border-color:#a18be7; box-shadow:0 0 0 3px rgba(139,116,228,.1); }
+.agent-task-form > div { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:7px; }
+.agent-task-form small { max-width:65%; color:#817b90; font-size:8px; line-height:1.45; }
+.agent-task-form button { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; padding:8px 11px; border:0; border-radius:8px; color:#fff; background:#8069cf; font-size:9px; font-weight:750; cursor:pointer; }
+.agent-task-form button:disabled { opacity:.55; cursor:not-allowed; }
+.agent-task-result { margin-top:10px; padding:10px; border:1px solid #e0dbee; border-radius:10px; background:#fff; }
+.agent-task-result.status-completed { border-color:#cde4d8; }
+.agent-task-result.status-blocked,.agent-task-result.status-approval_required { border-color:#edcfbd; }
+.agent-task-result-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.agent-task-result-head b { color:#6654a5; font:800 8px 'DM Mono',monospace; letter-spacing:.1em; }
+.agent-task-result-head span { color:#898296; font:8px 'DM Mono',monospace; }
+.agent-task-result > p { margin:8px 0; color:#514b60; font-size:10px; line-height:1.6; white-space:pre-wrap; }
+.agent-task-approval { display:flex; flex-direction:column; gap:4px; margin:8px 0; padding:9px; border:1px solid #efd8c8; border-radius:8px; background:#fff8f3; }
+.agent-task-approval b { color:#9c583d; font-size:9px; }
+.agent-task-approval span { color:#665348; font-size:9px; line-height:1.45; }
+.agent-task-approval small { color:#8c7567; font-size:8px; }
+.agent-task-step { display:flex; align-items:flex-start; gap:7px; padding:8px 0; border-top:1px solid #f0edf5; }
+.agent-task-step > span { color:#8a76d1; font:800 8px 'DM Mono',monospace; }
+.agent-task-step > div { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+.agent-task-step b { color:#51476e; font-size:9px; text-transform:capitalize; }
+.agent-task-step small { color:#797387; font-size:8px; line-height:1.45; overflow-wrap:anywhere; }
+.agent-task-step em { color:#718c7c; font:normal 7px 'DM Mono',monospace; }
+.agent-task-current { display:block; margin-top:7px; color:#858092; font-size:8px; overflow-wrap:anywhere; }
+
+.tether-arena-result .arena-evidence { display:block; margin-top:4px; padding:6px 7px; border-radius:6px; color:#8b5546; background:#fff8f4; line-height:1.45; overflow-wrap:anywhere; }
+
+.tether-arena-result .arena-open-page { flex:0 0 auto; align-self:center; padding:6px 7px; border:1px solid #d9d2e8; border-radius:7px; color:#6858a2; background:#fff; font-size:7px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.tether-arena-result .arena-open-page:hover { border-color:#a99be0; background:#f8f5ff; }
+
+.agent-task-form-review { display:flex; flex-direction:column; gap:7px; margin:9px 0; padding:10px; border:1px solid #e6c9aa; border-radius:9px; background:#fffaf4; }
+.agent-task-form-review > b { color:#94613c; font:800 8px 'DM Mono',monospace; letter-spacing:.1em; }
+.agent-task-form-review > span { color:#55463a; font-size:10px; font-weight:800; }
+.agent-task-form-review > small { color:#806e60; font-size:8px; line-height:1.5; overflow-wrap:anywhere; }
+.agent-task-fields { display:flex; flex-direction:column; gap:5px; max-height:150px; overflow:auto; padding:7px; border-radius:7px; background:#fff; }
+.agent-task-fields > div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:4px; border-bottom:1px solid #f2eee8; }
+.agent-task-fields b { color:#5c5046; font-size:8px; overflow-wrap:anywhere; }
+.agent-task-fields small { color:#988779; font-size:7px; text-align:right; }
+.agent-task-form-review button { align-self:flex-start; padding:8px 10px; border:0; border-radius:8px; color:#fff; background:#9b6b42; font-size:9px; font-weight:800; cursor:pointer; }
+.agent-task-form-review button:hover { background:#805332; }
+.agent-task-result.status-submitted { border-color:#e6c9aa; }
+.agent-task-result.status-submitted .agent-task-result-head b { color:#94613c; }
+
+.tether-arena-result > div small:first-of-type { color:#a15b45; }

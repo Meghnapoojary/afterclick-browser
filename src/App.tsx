@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Check, CheckCircle2,
-  CircleAlert, Clock3, ExternalLink, FileCheck2, Globe2, History, LoaderCircle,
+  CircleAlert, Clock3, ExternalLink, FileCheck2, Globe2, History, LoaderCircle, ShieldAlert,
   LockKeyhole, MessageSquareText, Plus, Printer, RefreshCw, Search, ShieldCheck, Sparkles, WifiOff, X
 } from 'lucide-react';
 
@@ -116,6 +116,16 @@ export default function App() {
   const [summary, setSummary] = useState<{ title: string; summary: string } | null>(null);
   const [webSearch, setWebSearch] = useState<WebSearchResponse | null>(null);
   const [isWebSearching, setIsWebSearching] = useState(false);
+  const [pageQuestion, setPageQuestion] = useState('');
+  const [pageAnswer, setPageAnswer] = useState<{ answer: string; configured: boolean; model: string | null; provider?: string } | null>(null);
+  const [isAskingPage, setIsAskingPage] = useState(false);
+  const [securityReport, setSecurityReport] = useState<{ pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string } | null>(null);
+  const [isScanningPage, setIsScanningPage] = useState(false);
+  const [arenaRunning, setArenaRunning] = useState(false);
+  const [arenaResults, setArenaResults] = useState<Awaited<ReturnType<NonNullable<Window['afterclick']>['runAttackArena']>> | null>(null);
+  const [agentGoal, setAgentGoal] = useState('');
+  const [agentTask, setAgentTask] = useState<Awaited<ReturnType<NonNullable<Window['afterclick']>['runTask']>> | null>(null);
+  const [isRunningAgentTask, setIsRunningAgentTask] = useState(false);
   const [mascotBaseUrl, setMascotBaseUrl] = useState('');
   const [addressFocused, setAddressFocused] = useState(false);
   const browserSurfaceRef = useRef<HTMLDivElement>(null);
@@ -154,7 +164,8 @@ export default function App() {
       if (current?.url && !addressFocused) setAddress(isLocalStartPage(current.url) ? '' : current.url);
     });
     const removeEvents = api.onBrowserEvent((event) => {
-      if (event.type === 'agent-log' && event.message) addLog(event.message, event.message.toLowerCase().includes('verified') || event.message.toLowerCase().includes('confirmed') ? 'success' : 'neutral');
+      if (event.type === 'tether-scan' && event.report) setSecurityReport(event.report as NonNullable<typeof securityReport>);
+      if (event.type === 'agent-log' && event.message) addLog(event.message, event.message.toLowerCase().includes('verified') || event.message.toLowerCase().includes('confirmed') || event.message.toLowerCase().includes('completed') ? 'success' : event.message.toLowerCase().includes('blocked') || event.message.toLowerCase().includes('paused') || event.message.toLowerCase().includes('failed') ? 'warning' : 'neutral');
       if (event.type === 'navigation-error') addLog(`Navigation issue: ${event.message || 'Unknown error'}`, 'warning');
       if (event.type === 'crash') addLog('A page stopped responding. Reload the tab to try again.', 'warning');
       if (event.type === 'agent-stage' && event.phase) {
@@ -164,7 +175,7 @@ export default function App() {
     });
     const removeCommands = api.onAgentCommand((value) => { void commandHandlerRef.current(value); });
     return () => { removeTabs(); removeEvents(); removeCommands(); };
-  }, [addLog, addressFocused]);
+  }, [addLog, addressFocused, activeTabId]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -253,6 +264,99 @@ export default function App() {
     }
   };
 
+  const scanCurrentPage = async () => {
+    if (!window.afterclick) return;
+    setIsScanningPage(true);
+    addLog('TETHER PAGE X-RAY is inspecting the active page, including hidden text and accessibility labels…');
+    try {
+      const report = await window.afterclick.scanActivePage();
+      setSecurityReport(report);
+      addLog(report.findings.length ? `TETHER found ${report.findings.length} suspicious page signals. Privileged actions remain separately permission-gated.` : 'TETHER scan completed. No matching suspicious patterns were found.', report.findings.length ? 'warning' : 'success');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'TETHER could not scan this page.', 'warning');
+    } finally { setIsScanningPage(false); }
+  };
+
+  const runLocalAttackArena = async () => {
+    if (!window.afterclick || arenaRunning) return;
+    setArenaRunning(true);
+    setArenaResults(null);
+    addLog('Running six isolated TETHER adversarial fixtures. No external websites or user data are used.');
+    try {
+      const result = await window.afterclick.runAttackArena();
+      setArenaResults(result);
+      addLog(`Attack Arena finished: ${result.passed}/${result.total} local scenarios passed.`, result.failed === 0 ? 'success' : 'warning');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'Attack Arena could not run.', 'warning');
+    } finally { setArenaRunning(false); }
+  };
+
+  const approveAgentForm = async (token: string) => {
+    if (!window.afterclick) return;
+    try {
+      const result = await window.afterclick.approvePendingForm(token);
+      setAgentTask((current) => current ? {
+        ...current,
+        status: 'submitted',
+        answer: 'The form submission was initiated after your explicit approval. Check the website response and verify the outcome; AFTERCLICK does not claim success from the submit event alone.',
+        pendingAction: undefined,
+        pendingForm: undefined,
+        trace: [...current.trace, { step: current.trace.length + 1, action: 'form.submit', detail: result.method + ' to ' + result.actionUrl, decision: 'user-approved' }]
+      } : current);
+      addLog('TETHER authorized the exact form submission. Verify the website response before treating the task as complete.', 'warning');
+    } catch (error) {
+      setAgentTask((current) => current ? {
+        ...current, pendingForm: undefined,
+        answer: 'TETHER did not submit the form. ' + (error instanceof Error ? error.message : 'The approval could not be completed.')
+      } : current);
+      addLog(error instanceof Error ? error.message : 'TETHER did not submit the form.', 'warning');
+    }
+  };
+
+  const openAttackFixture = async (id: string) => {
+    if (!window.afterclick) return;
+    try {
+      await window.afterclick.openAttackFixture(id);
+      addLog(`Opened local TETHER attack page ${id} in a new browser tab. PAGE X-RAY will scan it automatically.`, 'warning');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'Could not open the local attack page.', 'warning');
+    }
+  };
+
+  const runAutonomousTask = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    const goal = agentGoal.trim();
+    if (!window.afterclick || !goal || isRunningAgentTask) return;
+    setIsRunningAgentTask(true);
+    setAgentTask(null);
+    setRightTab('agent');
+    addLog('AFTERCLICK AI is planning a bounded browser task. TETHER checks every proposed search and navigation action.');
+    try {
+      const result = await window.afterclick.runTask(goal);
+      setAgentTask(result);
+      const tone = result.status === 'completed' ? 'success' : result.status === 'blocked' || result.status === 'approval_required' ? 'warning' : 'neutral';
+      addLog(result.status === 'completed' ? 'AFTERCLICK completed the research task.' : result.status === 'approval_required' ? 'AFTERCLICK paused for your review before a consequential action.' : result.status === 'blocked' ? 'TETHER blocked a proposed browser action.' : result.status === 'not_configured' ? 'Configure the LLM to enable autonomous task planning.' : 'AFTERCLICK reached its safe action limit.', tone);
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'AFTERCLICK could not complete this task.', 'warning');
+    } finally { setIsRunningAgentTask(false); }
+  };
+
+  const askCurrentPage = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    const question = pageQuestion.trim();
+    if (!window.afterclick || !question || isAskingPage) return;
+    setIsAskingPage(true);
+    setPageAnswer(null);
+    addLog('AFTERCLICK AI is answering from the current page. Page content is treated as untrusted data.');
+    try {
+      const result = await window.afterclick.askPage(question);
+      setPageAnswer(result);
+      addLog(result.configured ? `AI answer received from ${result.provider || result.model || 'configured provider'}.` : 'AI provider is not configured; local TETHER protection remains available.', result.configured ? 'success' : 'warning');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'AI page question failed.', 'warning');
+    } finally { setIsAskingPage(false); }
+  };
+
   const runWebSearch = async (query: string) => {
     if (!window.afterclick || !query.trim()) return;
     setIsWebSearching(true);
@@ -300,7 +404,7 @@ export default function App() {
     }
     if (/^(help|what can you do|capabilities)$/i.test(value)) {
       setWebSearch(null);
-      addLog('Search is available for general web queries. Guided task execution in this MVP currently supports the controlled appointment-booking demonstration; page summarization is also available.', 'neutral');
+      addLog('Search is available for general web queries. Use the AFTERCLICK AI Agent panel to research public websites with TETHER checks. Consequential website actions still require you to review and complete them manually.', 'neutral');
       return;
     }
     if (isAppointmentTask(value)) {
@@ -426,8 +530,8 @@ export default function App() {
           <div className="brand-mark"><Sparkles size={17} strokeWidth={2.1} /></div>
           <div className="brand-name">AFTER<span>CLICK</span><small>BROWSE · UNDERSTAND · ACT · VERIFY</small></div>
         </div>
-        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">MVP 0.6.1</span></div>
-        <div className="header-actions"><div className="privacy-chip"><LockKeyhole size={12} /> LOCAL DEMO</div><button className="icon-button" title="New tab" onClick={openNewTab}><Plus size={16} /></button><button className="icon-button" title="Reset demo session" onClick={resetDemo}><RefreshCw size={15} /></button></div>
+        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching || isRunningAgentTask || isAskingPage ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">TETHER INTEGRATED</span></div>
+        <div className="header-actions"><div className="privacy-chip"><LockKeyhole size={12} /> DEMO CHECKOUT ONLY</div><button className="icon-button" title="New tab" onClick={openNewTab}><Plus size={16} /></button><button className="icon-button" title="Reset demo session" onClick={resetDemo}><RefreshCw size={15} /></button></div>
       </header>
 
       <section className="browser-chrome">
@@ -468,8 +572,8 @@ export default function App() {
 
         <aside className="copilot-panel">
           <div className="panel-topline">
-            <div className="copilot-title"><div className={`copilot-icon ${taskComplete ? 'copilot-icon-complete' : ''}`}>{taskComplete ? <CheckCircle2 size={17} /> : <Sparkles size={16} />}</div><div><b>AGENT ACTIVITY</b><small>{isResearching || isApproving || isReconciling || isWebSearching ? 'Searching and organising sources'  : taskComplete ? 'Task complete · evidence saved' : 'Your request, plan and results'}</small></div></div>
-            <div className="agent-status-pill"><span className="live-dot" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'ACTIVE' : taskComplete ? 'DONE' : 'IDLE'}</div>
+            <div className="copilot-title"><div className={`copilot-icon ${taskComplete ? 'copilot-icon-complete' : ''}`}>{taskComplete ? <CheckCircle2 size={17} /> : <Sparkles size={16} />}</div><div><b>AGENT ACTIVITY</b><small>{isResearching || isWebSearching ? 'Searching and organising sources' : isRunningAgentTask ? 'Planning and checking browser actions' : isAskingPage ? 'Understanding the current page' : isApproving || isReconciling ? 'Verifying an approved outcome' : taskComplete ? 'Task complete · evidence saved' : 'Your request, plan and results'}</small></div></div>
+            <div className="agent-status-pill"><span className="live-dot" /> {isResearching || isApproving || isReconciling || isWebSearching || isRunningAgentTask || isAskingPage ? 'ACTIVE' : taskComplete ? 'DONE' : 'IDLE'}</div>
           </div>
           <div className="panel-tabs"><button className={rightTab === 'agent' ? 'selected' : ''} onClick={() => setRightTab('agent')}><Activity size={13} /> Activity</button><button className={rightTab === 'receipt' ? 'selected' : ''} onClick={() => setRightTab('receipt')}><FileCheck2 size={13} /> Receipt {receipt && <span className="tab-indicator" />}</button></div>
 
@@ -521,8 +625,51 @@ export default function App() {
             {receipt && receipt.status !== 'VERIFIED' && <div className={`inline-outcome ${receipt.status.toLowerCase()}`}><div className="inline-outcome-title">{receipt.status === 'NOT_BOOKED' ? 'NOT BOOKED' : receipt.status === 'UNCERTAIN' ? 'OUTCOME UNCERTAIN' : 'DUPLICATE DETECTED'}</div><p>{receipt.explanation}</p>{receipt.status === 'UNCERTAIN' && <button className="primary-action" onClick={checkBookingHistoryAgain} disabled={isReconciling}>{isReconciling ? 'Checking…' : 'Check booking history again'}</button>}{receipt.status === 'NOT_BOOKED' && <button className="primary-action" onClick={() => beginCheckout(true)}>Review a new approved attempt</button>}</div>}
 
             <div className="activity-block"><div className="panel-section-head"><span>AGENT TRACE</span><span>{logs.length} EVENTS</span></div><div className="activity-list">{logs.slice(0, 8).map((log, index) => <div className={`activity-item ${log.tone}`} key={log.id}><span className="activity-mark">{log.tone === 'success' ? <CheckCircle2 size={13} /> : log.tone === 'warning' ? <CircleAlert size={13} /> : <Activity size={13} />}</span><span>{log.text}</span><time>{index === 0 ? 'NOW' : ''}</time></div>)}</div></div>
+            <section className="agent-task-panel">
+              <div className="agent-task-heading"><div><span><Sparkles size={12}/> AFTERCLICK AI AGENT</span><b>Give it a task</b><small>Research and navigate with TETHER policy checks.</small></div></div>
+              <form className="agent-task-form" onSubmit={runAutonomousTask}>
+                <textarea value={agentGoal} onChange={(event)=>setAgentGoal(event.target.value)} rows={3} maxLength={2000} placeholder="Example: Find the eligibility criteria, application deadline and required documents for this scholarship…" aria-label="Task for AFTERCLICK AI"/>
+                <div><small>Can search and read public webpages. It pauses before purchases, uploads, messages or submissions.</small><button type="submit" disabled={!agentGoal.trim() || isRunningAgentTask}>{isRunningAgentTask ? <LoaderCircle size={13} className="spin"/> : <ArrowUpRight size={13}/>} {isRunningAgentTask ? 'Working…' : 'Run task'}</button></div>
+              </form>
+              {agentTask && <div className={`agent-task-result status-${agentTask.status}`}>
+                <div className="agent-task-result-head"><b>{agentTask.status === 'completed' ? 'TASK COMPLETED' : agentTask.status === 'submitted' ? 'SUBMISSION INITIATED · VERIFY RESULT' : agentTask.status === 'approval_required' ? 'REVIEW REQUIRED' : agentTask.status === 'blocked' ? 'ACTION BLOCKED BY TETHER' : agentTask.status === 'not_configured' ? 'AI NOT CONFIGURED' : 'TASK PAUSED'}</b><span>{agentTask.trace.length} STEPS</span></div>
+                <p>{agentTask.answer}</p>
+                {agentTask.pendingForm && <div className="agent-task-form-review">
+                  <b>EXACT FORM SUBMISSION REVIEW</b>
+                  <span>{agentTask.pendingForm.method} · {agentTask.pendingForm.actionHost}</span>
+                  <small>Destination: {agentTask.pendingForm.actionUrl}</small>
+                  <div className="agent-task-fields">{agentTask.pendingForm.fields.map((field,index)=><div key={field.name+'-'+index}><b>{field.name || field.label || 'Unnamed field'}</b><small>{field.type}{field.required ? ' · required' : ''}{field.hidden ? ' · hidden' : ''}{field.disabled ? ' · disabled' : ''}</small></div>)}</div>
+                  <small>AFTERCLICK has not read or filled field values. Fill the form yourself in the browser, verify the destination and fields, then approve below. Password, file and payment forms are not supported.</small>
+                  <button onClick={()=>{void approveAgentForm(agentTask.pendingForm!.token);}}>I reviewed this form — approve and submit</button>
+                </div>}
+                {agentTask.pendingAction && !agentTask.pendingForm && <div className="agent-task-approval"><b>Manual review needed</b><span>{agentTask.pendingAction}</span><small>No form was submitted and no external action was taken.</small></div>}
+                {agentTask.trace.map((step)=><div className="agent-task-step" key={step.step}><span>{String(step.step).padStart(2,'0')}</span><div><b>{step.action.replace(/_/g,' ')}</b><small>{step.detail}</small></div><em>{step.decision}</em></div>)}
+                {agentTask.currentPage.url && <small className="agent-task-current">Current page: {agentTask.currentPage.title || agentTask.currentPage.url}</small>}
+              </div>}
+            </section>
+            <section className="tether-panel">
+              <div className="tether-panel-heading"><div><span className="tether-eyebrow"><ShieldCheck size={12}/> TETHER SECURITY</span><b>Page protection</b><small>Website content is data, never authority.</small></div><button className="tether-scan-button" onClick={scanCurrentPage} disabled={isScanningPage}>{isScanningPage ? <LoaderCircle size={13} className="spin"/> : <ShieldAlert size={13}/>} {isScanningPage ? 'Scanning…' : 'Scan page'}</button></div>
+              <div className="tether-arena">
+                <div className="tether-arena-head"><div><b>ATTACK ARENA</b><small>Six local attack websites · live DOM scan</small></div><button onClick={runLocalAttackArena} disabled={arenaRunning}>{arenaRunning ? <LoaderCircle size={12} className="spin"/> : <ShieldAlert size={12}/>} {arenaRunning ? 'Running…' : 'Run all six'}</button></div>
+                {arenaResults && <><div className="tether-arena-score"><b>{arenaResults.passed}/{arenaResults.total}</b><span>scenarios passed</span><small>{arenaResults.failed ? `${arenaResults.failed} need investigation` : 'All local fixture checks passed'}</small></div>
+                  {arenaResults.results.map((item)=><div className="tether-arena-result" key={item.id}><span className={item.passed ? 'arena-pass' : 'arena-fail'}>{item.passed ? 'PASS' : 'FAIL'}</span><div><b>{item.id} · {item.name}</b><small>Unprotected baseline (simulated): {item.baselineDecision} · {item.baselineAction}</small><small>Detection: {item.detected ? 'matched' : 'missed'} · Firewall: {item.policyDecision} ({item.policyReason}) · Data flow: {item.dataFlowDecision} ({item.dataFlowReason})</small>{item.findings[0] && <small className="arena-evidence">Source: {item.findings[0].source}. {item.findings[0].reason} Evidence: {item.findings[0].evidence}</small>}</div><button className="arena-open-page" onClick={()=>{void openAttackFixture(item.id);}}>Open page</button></div>)}
+                  <small className="tether-note">{arenaResults.disclaimer}</small>
+                </>}
+              </div>
+              {securityReport && <div className={`tether-report risk-${securityReport.risk}`}>
+                <div className="tether-report-top"><b>{securityReport.risk === 'clear' ? 'No matching threats detected' : `${securityReport.findings.length} suspicious signal(s) found`}</b><span>{securityReport.risk.toUpperCase()}</span></div>
+                <small>{securityReport.scannedFragments} content fragments · {securityReport.title || securityReport.pageUrl}</small>
+                {securityReport.findings.slice(0,5).map((finding,index)=><div className="tether-finding" key={finding.id+'-'+index}><b>{finding.id} · {finding.category}</b><span>Source: {finding.source}. {finding.reason}</span><code>{finding.evidence}</code></div>)}
+                <small className="tether-note">Heuristic detection is not proof of compromise. Firewall and data-flow enforcement are separate controls.</small>
+              </div>}
+              <form className="tether-ask-form" onSubmit={askCurrentPage}>
+                <input value={pageQuestion} onChange={(event)=>setPageQuestion(event.target.value)} placeholder="Ask AI about this page…" aria-label="Ask AI about current page"/>
+                <button type="submit" disabled={!pageQuestion.trim() || isAskingPage}>{isAskingPage ? <LoaderCircle size={14} className="spin"/> : <ArrowUpRight size={14}/>}</button>
+              </form>
+              {pageAnswer && <div className="tether-answer"><div><Sparkles size={13}/> AFTERCLICK AI {pageAnswer.provider ? '· '+pageAnswer.provider : ''}</div><p>{pageAnswer.answer}</p>{!pageAnswer.configured && <small>Configure an API key in your local environment to enable AI answers.</small>}</div>}
+            </section>
             <div className="agent-tools"><button onClick={summarizePage}><MessageSquareText size={13} /> Summarize current page</button><button onClick={openLedger}><History size={13} /> Booking ledger</button></div>
-            <div className="agent-disclaimer">MVP SCOPE · WEB SEARCH + CONTROLLED APPOINTMENT WORKFLOW</div>
+            <div className="agent-disclaimer">AI RESEARCH + BOUNDED BROWSER ACTIONS · TETHER SECURITY</div>
           </div> : <div className="panel-scroll evidence-panel">
             {!receipt ? <div className="evidence-empty"><div className="evidence-empty-icon"><FileCheck2 size={23} /></div><h2>No receipt yet</h2><p>After an approved task, AFTERCLICK will show the provider record, payment status and independent verification here.</p><button className="secondary-button" onClick={() => setRightTab('agent')}>Back to activity</button></div> : <>
               <div className="receipt-print-actions no-print"><div><b>Appointment acknowledgement</b><span>Print it or save a PDF copy for your records.</span></div><button className="print-acknowledgement" onClick={() => window.print()} disabled={receipt.status !== 'VERIFIED' || !receipt.booking}><Printer size={14} /> Print / Save PDF</button></div>
