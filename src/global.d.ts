@@ -112,6 +112,7 @@ declare global {
       closeTab: (id: string) => Promise<void>;
       setBrowserBounds: (bounds: { x: number; y: number; width: number; height: number }) => void;
       runResearch: (goal: string) => Promise<AgentResearchResult>;
+      runTask: (goal: string) => Promise<{ taskId: string; status: 'completed' | 'approval_required' | 'blocked' | 'step_limit' | 'not_configured'; answer: string; pendingAction?: string; trace: { step: number; action: string; detail: string; decision: string }[]; currentPage: { title: string; url: string } }>;
       searchWeb: (query: string) => Promise<WebSearchResponse>;
       approveBooking: (taskId: string, providerId: string, paymentInfo: PaymentInfo) => Promise<BookingReceipt>;
       reconcileBooking: (taskId: string, providerId: string) => Promise<BookingReceipt>;
