@@ -658,12 +658,32 @@ async function submitApprovedBooking(taskId, providerId, paymentInfo, isRetry = 
   return createOutcomeReceipt(taskId, provider, browserResponse, ledger, isRetry ? 'USER_APPROVED_RETRY' : 'INITIAL_SUBMISSION');
 }
 
+function enforceUserApprovedCheckout(taskId, customerName) {
+  const permission = { taskId, capabilities: ["payment.submit"], allowedUploadHosts: [] };
+  const decision = tetherSecurity.evaluateAgentAction({
+    taskId, capability: "payment.submit", pageInfluenced: false, exactUserApproval: true
+  }, permission);
+  if (decision.decision !== "allow") {
+    addJournal("TETHER_CHECKOUT_BLOCKED", decision.reasonCode, taskId);
+    throw new Error("TETHER blocked the checkout: " + decision.reason);
+  }
+  const flow = tetherSecurity.evaluateDataEgress({
+    classifications: ["personal"], sink: "same-origin"
+  });
+  if (flow.decision !== "allow") {
+    addJournal("TETHER_CHECKOUT_DATA_FLOW_BLOCKED", flow.reasonCode, taskId);
+    throw new Error("TETHER blocked the checkout data flow: " + flow.reason);
+  }
+  addJournal("TETHER_USER_APPROVED_CHECKOUT", "Trusted UI approval granted for the controlled same-origin demo checkout for " + String(customerName || "").slice(0, 80), taskId);
+}
+
 async function approveAndBook(taskId, providerId, paymentInfo) {
   const provider = PROVIDERS.find((item) => item.id === providerId);
   if (!provider) throw new Error('Selected provider was not found.');
 
   const cleanName = String(paymentInfo?.customerName || '').trim();
   if (!cleanName || !['DEMO_UPI', 'DEMO_CARD'].includes(paymentInfo?.method)) throw new Error('Enter the appointment name and choose a demo payment method to continue.');
+  enforceUserApprovedCheckout(taskId, cleanName);
   // First check history so a repeated click or resumed task cannot blindly submit again.
   publishAgentStage('preflight', 'Checking existing booking history before any new submission.', taskId);
   const preflight = await readAuthoritativeLedger(taskId);
@@ -708,6 +728,7 @@ async function retryBooking(taskId, providerId, paymentInfo) {
 
   const cleanName = String(paymentInfo?.customerName || '').trim();
   if (!cleanName || !['DEMO_UPI', 'DEMO_CARD'].includes(paymentInfo?.method)) throw new Error('Enter the appointment name and choose a demo payment method to continue.');
+  enforceUserApprovedCheckout(taskId, cleanName);
   // A fresh authoritative zero-result check is mandatory immediately before retry.
   publishAgentStage('preflight', 'Rechecking booking history immediately before the user-approved retry.', taskId);
   addJournal('RETRY_PREFLIGHT_STARTED', 'Checking the same task history again before the user-approved retry.', taskId);
@@ -768,10 +789,10 @@ ipcMain.on('home:command', (event, value) => {
 });
 ipcMain.handle('agent:run-research', (_event, goal) => runResearch(goal));
 ipcMain.handle('agent:web-search', (_event, query) => runWebSearch(query));
-ipcMain.handle('agent:approve-booking', (_event, { taskId, providerId, paymentInfo }) => approveAndBook(taskId, providerId, paymentInfo));
-ipcMain.handle('agent:reconcile-booking', (_event, { taskId, providerId }) => reconcileBooking(taskId, providerId));
-ipcMain.handle('agent:simulate-history-outage', (_event, { taskId, providerId }) => simulateHistoryOutage(taskId, providerId));
-ipcMain.handle('agent:retry-booking', (_event, { taskId, providerId, paymentInfo }) => retryBooking(taskId, providerId, paymentInfo));
+ipcMain.handle('agent:approve-booking', (event, { taskId, providerId, paymentInfo }) => { assertTrustedRenderer(event); return approveAndBook(taskId, providerId, paymentInfo); });
+ipcMain.handle('agent:reconcile-booking', (event, { taskId, providerId }) => { assertTrustedRenderer(event); return reconcileBooking(taskId, providerId); });
+ipcMain.handle('agent:simulate-history-outage', (event, { taskId, providerId }) => { assertTrustedRenderer(event); return simulateHistoryOutage(taskId, providerId); });
+ipcMain.handle('agent:retry-booking', (event, { taskId, providerId, paymentInfo }) => { assertTrustedRenderer(event); return retryBooking(taskId, providerId, paymentInfo); });
 async function captureSnapshotFromWebContents(webContents) {
   if (!webContents || webContents.isDestroyed()) throw new Error("The page is no longer available.");
   return webContents.executeJavaScript(`(() => {
