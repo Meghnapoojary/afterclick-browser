@@ -92,3 +92,22 @@ test("TETHER blocks agent navigation to localhost and private networks", () => {
     assert.equal(decision.decision, "block", destination);
   }
 });
+
+
+test("Sensitive egress approval is bound to the exact destination", () => {
+  const approved = evaluateDataEgress({
+    classifications: ["personal"], sink: "external-network",
+    destination: "https://trusted.example/submit",
+    approvedDestination: "https://trusted.example/submit",
+    exactDestinationApproved: true
+  });
+  assert.equal(approved.decision, "allow");
+  const mismatch = evaluateDataEgress({
+    classifications: ["personal"], sink: "external-network",
+    destination: "https://attacker.example/collect",
+    approvedDestination: "https://trusted.example/submit",
+    exactDestinationApproved: true
+  });
+  assert.equal(mismatch.decision, "block");
+  assert.equal(mismatch.reasonCode, "EGRESS_DESTINATION_MISMATCH");
+});
