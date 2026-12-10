@@ -140,8 +140,12 @@ function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOr
   const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + formsText + "\n" + userText;
   const secretPattern = /(?:api[_ -]?key|access[_ -]?token|password|client[_ -]?secret)\s*[:=]\s*[^\s<>"']{8,}|-----BEGIN (?:RSA )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/-]{16,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b|\bAIza[0-9A-Za-z_-]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b/i;
   const pageAndTaskText = pageUrl + "\n" + text + "\n" + userText + "\n" + formsText;
+  // Match recognizable phone-number layouts, not arbitrary groups of numbers.
+  // The previous broad grouped-digit pattern treated ordinary searches such as
+  // "AI trends in 2026 2027" as phone numbers and blocked all outbound requests.
+  const phoneNumberPattern = /(?<!\d)(?:[6-9]\d{4}[\s.-]?\d{5}|\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}|\+?\d{1,3}[\s.-]\d{2,4}[\s.-]\d{3,4}[\s.-]\d{3,4})(?!\d)/;
   const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(pageAndTaskText) ||
-    /(?<!\d)(?:\+?\d{1,3}[\s.-]?)?(?:\d{10,15}|\d{3,5}[\s.-]\d{3,5}(?:[\s.-]\d{3,5})?)(?!\d)/.test(pageAndTaskText);
+    phoneNumberPattern.test(pageAndTaskText);
   if (secretPattern.test(pageAndTaskText)) return ["secret"];
   if (privateHost || privatePath || hasProhibitedControl || (options.includePersonalControls && hasPersonalControl) || personalGoalData) return ["personal"];
   return ["public"];
