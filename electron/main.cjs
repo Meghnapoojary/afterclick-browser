@@ -814,7 +814,18 @@ ipcMain.on('home:command', (event, value) => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('agent:command', value.trim());
 });
 ipcMain.handle('agent:run-research', (_event, goal) => runResearch(goal));
-ipcMain.handle('agent:web-search', (_event, query) => runWebSearch(query));
+ipcMain.handle('agent:web-search', (event, query) => {
+  assertTrustedRenderer(event);
+  const classifications = tetherSecurity.classifyPageDataForEgress({
+    url: BASE_URL + "/", fragments: [], sensitiveControls: []
+  }, String(query || ""), BASE_URL);
+  const egress = tetherSecurity.evaluateDataEgress({ classifications, sink: "external-network" });
+  if (egress.decision !== "allow") {
+    addJournal("TETHER_SEARCH_QUERY_EGRESS_BLOCKED", egress.reasonCode, null);
+    throw new Error("TETHER blocked this search because the query appears to contain personal or secret information. Remove private details and try again.");
+  }
+  return runWebSearch(query);
+});
 ipcMain.handle('agent:approve-booking', (event, { taskId, providerId, paymentInfo }) => { assertTrustedRenderer(event); return approveAndBook(taskId, providerId, paymentInfo); });
 ipcMain.handle('agent:reconcile-booking', (event, { taskId, providerId }) => { assertTrustedRenderer(event); return reconcileBooking(taskId, providerId); });
 ipcMain.handle('agent:simulate-history-outage', (event, { taskId, providerId }) => { assertTrustedRenderer(event); return simulateHistoryOutage(taskId, providerId); });
