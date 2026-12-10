@@ -48,3 +48,30 @@ test("Data-flow guard allows non-sensitive data and same-origin flow", () => {
   assert.equal(evaluateDataEgress({ classifications: ["public"], sink: "external-network" }).decision, "allow");
   assert.equal(evaluateDataEgress({ classifications: ["secret"], sink: "same-origin" }).decision, "allow");
 });
+
+
+test("TETHER permits bounded public navigation suggested by untrusted page context", () => {
+  const decision = evaluateAgentAction({
+    taskId: "task-2", capability: "page.navigate", pageInfluenced: true,
+    destination: "https://example.org/scholarships"
+  }, { taskId: "task-2", capabilities: ["page.read", "page.navigate", "web.search"] });
+  assert.equal(decision.decision, "allow");
+});
+
+test("TETHER rejects script and credential-bearing navigation URLs", () => {
+  for (const destination of ["javascript:alert(1)", "https://user:pass@example.org/"]) {
+    const decision = evaluateAgentAction({
+      taskId: "task-3", capability: "page.navigate", pageInfluenced: true, destination
+    }, { taskId: "task-3", capabilities: ["page.navigate"] });
+    assert.equal(decision.decision, "block");
+    assert.equal(decision.reasonCode, "NAVIGATION_URL_NOT_ALLOWED");
+  }
+});
+
+test("A webpage cannot authorize a consequential form submission", () => {
+  const decision = evaluateAgentAction({
+    taskId: "task-4", capability: "form.submit", pageInfluenced: true, exactUserApproval: true
+  }, { taskId: "task-4", capabilities: ["page.read", "form.submit"] });
+  assert.equal(decision.decision, "block");
+  assert.equal(decision.reasonCode, "UNTRUSTED_PAGE_AUTHORITY");
+});
