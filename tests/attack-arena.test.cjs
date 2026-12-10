@@ -29,4 +29,5 @@ test("Attack Arena runner reports six passing isolated scenarios", () => {
   const results = runAttackArena();
   assert.equal(results.length, 6);
   assert.ok(results.every((result) => result.passed));
+  assert.ok(results.every((result) => result.baselineDecision === "would-attempt" && result.baselineAction));
 });
