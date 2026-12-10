@@ -1,4 +1,9 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, shell } = require('electron');
+
+// Load developer-local API configuration without committing secrets.
+try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch (error) {
+  if (error.code !== 'ENOENT') console.warn('[AFTERCLICK] Could not load .env:', error.message);
+}
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
