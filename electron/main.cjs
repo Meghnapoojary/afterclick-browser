@@ -965,7 +965,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
             } else {
               const formClassifications = tetherSecurity.classifyPageDataForEgress({
                 url: form.pageUrl, fragments: [], sensitiveControls: form.fields
-              }, form.actionUrl, BASE_URL);
+              }, form.actionUrl, BASE_URL, { includePersonalControls: true });
               if (formClassifications.includes("secret")) {
                 pendingAction = "The form destination or metadata appears to contain a secret. TETHER will not transmit it.";
               } else {
