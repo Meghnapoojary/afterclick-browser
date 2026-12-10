@@ -125,7 +125,7 @@ declare global {
       resetDemo: () => Promise<boolean>;
       onAgentCommand: (callback: (value: string) => void) => () => void;
       onTabs: (callback: (state: BrowserState) => void) => () => void;
-      onBrowserEvent: (callback: (event: { type: string; message?: string; taskId?: string; phase?: string }) => void) => () => void;
+      onBrowserEvent: (callback: (event: { type: string; message?: string; taskId?: string; phase?: string; tabId?: string; report?: { pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string } }) => void) => () => void;
     };
   }
 }
