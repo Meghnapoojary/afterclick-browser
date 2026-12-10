@@ -1,7 +1,7 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, shell } = require('electron');
 
 // Load developer-local API configuration without committing secrets.
-try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch (error) {
+try { process.loadEnvFile(require('node:path').join(__dirname, '..', '.env')); } catch (error) {
   if (error.code !== 'ENOENT') console.warn('[AFTERCLICK] Could not load .env:', error.message);
 }
 const http = require('node:http');
@@ -425,7 +425,14 @@ async function createTab(url = `${BASE_URL}/`) {
   });
   view.webContents.on('page-title-updated', (_event, title) => { tab.title = title || 'Untitled'; publishTabs(); });
   view.webContents.on('did-start-loading', () => { tab.loading = true; publishTabs(); });
-  view.webContents.on('did-stop-loading', () => { tab.loading = false; tab.url = view.webContents.getURL(); publishTabs(); });
+  view.webContents.on('did-stop-loading', () => {
+    tab.loading = false; tab.url = view.webContents.getURL(); publishTabs();
+    captureActivePageSnapshot(id).then((snapshot) => {
+      const report = tetherSecurity.scanPage(snapshot);
+      addJournal('TETHER_AUTOMATIC_PAGE_SCAN', report.findings.length + ' findings · ' + report.risk, null);
+      publishBrowserEvent('tether-scan', { tabId: id, report });
+    }).catch(() => {});
+  });
   view.webContents.on('did-navigate', (_event, target) => { tab.url = target; publishTabs(); });
   view.webContents.on('did-navigate-in-page', (_event, target) => { tab.url = target; publishTabs(); });
   view.webContents.on('render-process-gone', (_event, details) => publishBrowserEvent('crash', { tabId: id, details }));
@@ -749,8 +756,8 @@ ipcMain.handle('agent:approve-booking', (_event, { taskId, providerId, paymentIn
 ipcMain.handle('agent:reconcile-booking', (_event, { taskId, providerId }) => reconcileBooking(taskId, providerId));
 ipcMain.handle('agent:simulate-history-outage', (_event, { taskId, providerId }) => simulateHistoryOutage(taskId, providerId));
 ipcMain.handle('agent:retry-booking', (_event, { taskId, providerId, paymentInfo }) => retryBooking(taskId, providerId, paymentInfo));
-async function captureActivePageSnapshot() {
-  const tab = tabs.get(activeTabId);
+async function captureActivePageSnapshot(tabId = activeTabId) {
+  const tab = tabs.get(tabId);
   if (!tab || tab.view.webContents.isDestroyed()) throw new Error('No active browser page is available.');
   const snapshot = await tab.view.webContents.executeJavaScript(`(() => {
     const fragments = [];
@@ -776,6 +783,11 @@ async function captureActivePageSnapshot() {
   })()`);
   return snapshot;
 }
+ipcMain.handle('tether:run-attack-arena', () => {
+  const results = tetherSecurity.runAttackArena();
+  addJournal('TETHER_ATTACK_ARENA_RUN', results.filter((item) => item.passed).length + '/' + results.length + ' isolated scenarios passed', null);
+  return { results, total: results.length, passed: results.filter((item) => item.passed).length, failed: results.filter((item) => !item.passed).length, disclaimer: 'Deterministic local fixtures only. This is not a real-world security certification.' };
+});
 ipcMain.handle('tether:scan-active-page', async () => {
   const snapshot = await captureActivePageSnapshot();
   const report = tetherSecurity.scanPage(snapshot);
