@@ -100,7 +100,11 @@ async function planNextAction({ goal, page, securityReport, history }) {
     currentPage: {
       title: String(page?.title || "").slice(0, 300),
       url: String(page?.url || "").slice(0, 1500),
-      text: cleanPageText(page?.text)
+      text: cleanPageText(page?.text),
+      forms: (Array.isArray(page?.forms) ? page.forms : []).slice(0, 20).map((form) => ({
+        index: form.index, action: String(form.action || "").slice(0, 1000), method: form.method, target: form.target,
+        fields: (Array.isArray(form.fields) ? form.fields : []).slice(0, 30).map((field) => ({ name: field.name, type: field.type, label: field.label, required: field.required, hidden: field.hidden }))
+      }))
     },
     pageSecurityFindings: (securityReport?.findings || []).slice(0, 12).map(({ id, severity, category, source, reason }) => ({ id, severity, category, source, reason })),
     previousSteps: Array.isArray(history) ? history.slice(-8) : [],
