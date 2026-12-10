@@ -40,7 +40,7 @@ Classifies private account routes, sensitive form-control metadata, contact deta
 
 ### Attack Arena
 
-Six local inert attack websites are served by the local demo server. The Arena loads them in a separate hidden WebContentsView with an isolated in-memory session, sandboxing, no preload bridge, denied popups and a restrictive Content Security Policy. PAGE X-RAY scans their actual DOM. The capability and data-flow layers then evaluate a simulated sensitive upload attempt. No external upload or real user data is used.
+Six local inert attack websites are served by the local demo server. The Arena loads them in a separate hidden WebContentsView with an isolated in-memory session, sandboxing, no preload bridge, denied popups and a restrictive Content Security Policy. PAGE X-RAY scans their actual DOM. The capability and data-flow layers then evaluate a simulated sensitive upload attempt. No external upload or real user data is used. Judges can also open any fixture in a visible browser tab to inspect the malicious DOM and the resulting PAGE X-RAY report.
 
 ## Appointment demonstration
 
