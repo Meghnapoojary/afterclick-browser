@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('afterclick', {
   setBrowserBounds: (bounds) => ipcRenderer.send('browser:set-bounds', bounds),
   runResearch: (goal) => ipcRenderer.invoke('agent:run-research', goal),
   runTask: (goal) => ipcRenderer.invoke('agent:run-task', goal),
+  approvePendingForm: (token) => ipcRenderer.invoke('agent:approve-pending-form', token),
   searchWeb: (query) => ipcRenderer.invoke('agent:web-search', query),
   approveBooking: (taskId, providerId, paymentInfo) => ipcRenderer.invoke('agent:approve-booking', { taskId, providerId, paymentInfo }),
   reconcileBooking: (taskId, providerId) => ipcRenderer.invoke('agent:reconcile-booking', { taskId, providerId }),
