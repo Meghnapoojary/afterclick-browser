@@ -31,6 +31,7 @@ const bookings = [];
 const payments = [];
 const receipts = [];
 const searchSessions = new Map();
+const pendingFormApprovals = new Map();
 
 const PROVIDERS = [
   {
@@ -852,6 +853,36 @@ async function captureActivePageSnapshot(tabId = activeTabId) {
   if (!tab || tab.view.webContents.isDestroyed()) throw new Error("No active browser page is available.");
   return captureSnapshotFromWebContents(tab.view.webContents);
 }
+async function inspectFormForApproval(tabId, formIndex) {
+  const tab = tabs.get(tabId);
+  if (!tab || tab.view.webContents.isDestroyed()) throw new Error("The form's browser tab is no longer available.");
+  if (!Number.isInteger(formIndex) || formIndex < 0 || formIndex > 20) throw new Error("The requested form index is invalid.");
+  const script = "(() => { const form = Array.from(document.forms)[" + formIndex + "]; if (!form) return null;" +
+    " const action = new URL(form.getAttribute('action') || location.href, location.href);" +
+    " const fields = Array.from(form.elements).slice(0, 80).map((field) => {" +
+    " const type = String(field.getAttribute('type') || field.tagName || 'text').toLowerCase();" +
+    " const labels = field.labels ? Array.from(field.labels).map((label) => label.innerText || '').join(' ').trim() : '';" +
+    " const hidden = type === 'hidden' || field.getAttribute('aria-hidden') === 'true';" +
+    " return { name: String(field.getAttribute('name') || field.getAttribute('id') || '').slice(0,100), type," +
+    " autocomplete: String(field.getAttribute('autocomplete') || '').slice(0,100)," +
+    " placeholder: String(field.getAttribute('placeholder') || '').slice(0,100)," +
+    " label: String(labels || field.getAttribute('aria-label') || '').slice(0,120)," +
+    " required: Boolean(field.required), disabled: Boolean(field.disabled), hidden };" +
+    " }).filter((field) => field.name || ['submit','button','file','password'].includes(field.type));" +
+    " const method = String(form.method || 'GET').toUpperCase();" +
+    " const target = String(form.getAttribute('target') || '_self').toLowerCase();" +
+    " const enctype = String(form.enctype || 'application/x-www-form-urlencoded').toLowerCase();" +
+    " const fingerprint = JSON.stringify({ actionUrl: action.href, method, target, enctype," +
+    " fields: fields.map(({name,type,autocomplete,required,disabled,hidden}) => ({name,type,autocomplete,required,disabled,hidden})) });" +
+    " const prohibitedFields = fields.filter((field) => ['password','file'].includes(field.type) ||" +
+    " /^(current-password|new-password|cc-|one-time-code)/i.test(field.autocomplete) ||" +
+    " /(password|credit.?card|card.?number|cvv|cvc)/i.test(field.name));" +
+    " return { pageUrl: location.href, actionUrl: action.href, method, target, enctype, fields, prohibitedFields, fingerprint }; })()";
+  const details = await tab.view.webContents.executeJavaScript(script);
+  if (!details) throw new Error("No form exists at that position on the current page.");
+  return details;
+}
+
 function scanTabForTether(tabId) {
   captureActivePageSnapshot(tabId).then((snapshot) => {
     const report = tetherSecurity.scanPage(snapshot);
