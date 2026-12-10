@@ -474,6 +474,18 @@ async function createTab(url = `${BASE_URL}/`) {
       tab.agentNavigationBlocked = true;
       addJournal('TETHER_PRIVATE_REDIRECT_BLOCKED', String(target).slice(0, 180), null);
       publishBrowserEvent('agent-log', { message: 'TETHER blocked an agent navigation redirect to a local or private network destination.' });
+      return;
+    }
+    if (tab.agentApprovedFormDestination) {
+      let targetOrigin = '';
+      let approvedOrigin = '';
+      try { targetOrigin = new URL(target).origin; approvedOrigin = new URL(tab.agentApprovedFormDestination).origin; } catch {}
+      if (!targetOrigin || targetOrigin !== approvedOrigin || !tetherSecurity.isPublicHttpUrl(target)) {
+        event.preventDefault();
+        tab.agentApprovedFormDestination = null;
+        addJournal('TETHER_FORM_REDIRECT_BLOCKED', String(target).slice(0, 180), null);
+        publishBrowserEvent('agent-log', { message: 'TETHER blocked a form redirect outside the exact destination origin you approved.' });
+      }
     }
   });
   view.webContents.on('will-navigate', (event, target) => {
@@ -485,14 +497,14 @@ async function createTab(url = `${BASE_URL}/`) {
       return;
     }
     if (!tab.agentApprovedFormDestination) return;
-    let targetUrl = '';
-    try { targetUrl = new URL(target).href; } catch {}
-    const approvedUrl = tab.agentApprovedFormDestination;
-    tab.agentApprovedFormDestination = null;
-    if (targetUrl !== approvedUrl) {
+    let targetOrigin = '';
+    let approvedOrigin = '';
+    try { targetOrigin = new URL(target).origin; approvedOrigin = new URL(tab.agentApprovedFormDestination).origin; } catch {}
+    if (!targetOrigin || targetOrigin !== approvedOrigin || !tetherSecurity.isPublicHttpUrl(target)) {
       event.preventDefault();
-      addJournal('TETHER_FORM_NAVIGATION_BLOCKED', 'The submitted form attempted to navigate to a different destination.', null);
-      publishBrowserEvent('agent-log', { message: 'TETHER blocked a form navigation that differed from the destination you approved.' });
+      tab.agentApprovedFormDestination = null;
+      addJournal('TETHER_FORM_NAVIGATION_BLOCKED', 'The submitted form attempted to navigate outside the approved destination origin.', null);
+      publishBrowserEvent('agent-log', { message: 'TETHER blocked a form navigation outside the destination origin you approved.' });
     }
   });
   view.webContents.on('page-title-updated', (_event, title) => { tab.title = title || 'Untitled'; publishTabs(); });
@@ -501,7 +513,16 @@ async function createTab(url = `${BASE_URL}/`) {
     tab.loading = false; tab.url = view.webContents.getURL(); publishTabs();
     scanTabForTether(id);
   });
-  view.webContents.on('did-navigate', (_event, target) => { tab.url = target; publishTabs(); });
+  view.webContents.on('did-navigate', (_event, target) => {
+    tab.url = target;
+    if (tab.agentApprovedFormDestination) {
+      let targetOrigin = '';
+      let approvedOrigin = '';
+      try { targetOrigin = new URL(target).origin; approvedOrigin = new URL(tab.agentApprovedFormDestination).origin; } catch {}
+      if (targetOrigin === approvedOrigin) tab.agentApprovedFormDestination = null;
+    }
+    publishTabs();
+  });
   view.webContents.on('did-navigate-in-page', (_event, target) => { tab.url = target; publishTabs(); scanTabForTether(id); });
   view.webContents.on('render-process-gone', (_event, details) => publishBrowserEvent('crash', { tabId: id, details }));
   view.webContents.on('destroyed', () => tabs.delete(id));
@@ -1023,9 +1044,10 @@ async function runAgentTask(goal, tabId = activeTabId) {
               url: form.pageUrl, fragments: [], sensitiveControls: form.fields
             }, form.actionUrl, BASE_URL, { includePersonalControls: true });
             const personalGetForm = formClassifications.includes("personal") && form.method !== "POST";
+            const publicFormDestination = await tetherSecurity.resolvePublicHttpUrl(form.actionUrl);
             const safeForm = ["GET", "POST"].includes(form.method) && form.target === "_self" &&
               !form.enctype.includes("multipart") && !paymentContext && !crossOriginHiddenFields &&
-              !personalGetForm && tetherSecurity.isPublicHttpUrl(form.actionUrl);
+              !personalGetForm && publicFormDestination;
             if (form.prohibitedFields.length) {
               pendingAction = "This form contains password, file-upload or payment/credential fields. TETHER will not submit it; complete it manually if you trust the site.";
             } else if (!safeForm) {
@@ -1174,9 +1196,10 @@ async function approvePendingFormSubmission(token) {
   const classifications = tetherSecurity.classifyPageDataForEgress({
     url: form.pageUrl, fragments: [], sensitiveControls: form.fields
   }, form.actionUrl, BASE_URL, { includePersonalControls: true });
+  const publicFormDestination = await tetherSecurity.resolvePublicHttpUrl(form.actionUrl);
   if (form.prohibitedFields.length || form.target !== "_self" ||
       !["GET", "POST"].includes(form.method) || form.enctype.includes("multipart") || paymentContext || crossOriginHiddenFields ||
-      (classifications.includes("personal") && form.method !== "POST") || !tetherSecurity.isPublicHttpUrl(form.actionUrl)) {
+      (classifications.includes("personal") && form.method !== "POST") || !publicFormDestination) {
     throw new Error("TETHER blocked this unsupported or sensitive form.");
   }
   const snapshot = await captureActivePageSnapshot(pending.tabId);
