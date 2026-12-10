@@ -888,7 +888,7 @@ async function inspectFormForApproval(tabId, formIndex) {
     " const target = String(form.getAttribute('target') || '_self').toLowerCase();" +
     " const enctype = String(form.enctype || 'application/x-www-form-urlencoded').toLowerCase();" +
     " const fingerprint = JSON.stringify({ actionUrl: action.href, method, target, enctype," +
-    " fields: fields.map(({name,type,autocomplete,required,disabled,hidden}) => ({name,type,autocomplete,required,disabled,hidden})) });" +
+    " fields: fields.map(({name,type,autocomplete,placeholder,label,required,disabled,hidden}) => ({name,type,autocomplete,placeholder,label,required,disabled,hidden})) });" +
     " const prohibitedFields = fields.filter((field) => ['password','file'].includes(field.type) ||" +
     " /^(current-password|new-password|cc-|one-time-code)/i.test(field.autocomplete) ||" +
     " /(password|payment|amount|price|credit.?card|card.?number|cc.?number|cvv|cvc|iban|routing|account.?number|billing)/i.test(field.name));" +
