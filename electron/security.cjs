@@ -53,10 +53,9 @@ function isPublicHttpUrl(value) {
     if (a === 0 || a === 10 || a === 127 || a >= 224 || a === 169 && b === 254 ||
         a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 168 || b === 0 && c === 0 || b === 0 && c === 2) ||
         a === 100 && b >= 64 && b <= 127 || a === 198 && (b === 18 || b === 19 || b === 51 && c === 100) ||
-        a === 203 && b === 0 && c === 113) return false;
+        a === 192 && b === 88 && c === 99 || a === 203 && b === 0 && c === 113) return false;
   } else if (ipVersion === 6) {
-    if (host === "::1" || host === "::" || host.startsWith("fc") || host.startsWith("fd") ||
-        host.startsWith("fe8") || host.startsWith("fe9") || host.startsWith("fea") || host.startsWith("feb") ||
+    if (!(host.startsWith("2") || host.startsWith("3")) ||
         host.startsWith("::ffff:") || host.startsWith("2001:db8:") || host.startsWith("2001:10:")) return false;
   }
   return true;
