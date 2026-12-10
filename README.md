@@ -23,7 +23,7 @@
   <a href="https://github.com/Meghnapoojary/afterclick-browser/releases">All releases</a>
 </p>
 
-AFTERCLICK is a desktop browser built with **Electron, Chromium, React and TypeScript**. It combines everyday browsing with a guided task workspace: give it a goal, inspect its plan, approve consequential actions, and see evidence of the result.
+AFTERCLICK is a desktop browser built with **Electron, Chromium, React and TypeScript**. It combines everyday browsing, AI-assisted page understanding, guided task execution and independent outcome verification. **TETHER is integrated into AFTERCLICK as its security layer**: it treats webpage content as untrusted, scans for suspicious instructions, and provides deterministic permission and data-flow policy checks.
 
 The idea behind AFTERCLICK is simple:
 
@@ -43,6 +43,9 @@ AFTERCLICK's MVP demonstrates a safer pattern: record the intended outcome, exec
 | **One command bar** | The home-page command field and browser omnibox use the same command dispatcher |
 | **AFTERCLICK Search** | Branded search results with source links and snippets |
 | **Page understanding** | Extracts visible page text and creates a short extractive summary |
+| **AFTERCLICK AI** | Optional Gemini / OpenAI-compatible read-only page Q&A; no browser tools are exposed to the model |
+| **TETHER PAGE X-RAY** | Automatically scans loaded pages and manually re-scans visible/hidden text, ARIA labels, titles and alt text |
+| **TETHER Attack Arena** | Runs six isolated local adversarial fixtures against detection, capability and data-flow policy functions |
 | **Appointment research** | Opens three controlled provider pages and compares fees, time slots, ratings and areas |
 | **Goal Contract** | Captures the supported task's intended outcome, constraints and expected postconditions |
 | **Human approval** | Requires provider selection, patient name and explicit demo-checkout approval before booking |
@@ -83,6 +86,14 @@ When the history source is unavailable or inconclusive, AFTERCLICK marks the out
 8. Open the receipt to review the patient name, provider, appointment date and time, clinic area, booking reference, simulated payment reference and verification evidence. Use **Print / Save PDF** for a printable acknowledgement.
 9. Start a fresh task and choose **Northstar** to test the request-dropped-before-commit path.
 10. Use **Test temporary history outage (demo)** to see the **UNCERTAIN** state and the safe, read-only recheck.
+
+## AFTERCLICK + TETHER
+
+TETHER is built into the existing AFTERCLICK browser. It does not replace the browser shell, search, guided appointment workflow, outcome verification, evidence receipt or mascot-led interface. Read [TETHER integration and AI setup](docs/TETHER_INTEGRATION.md) for configuration, security boundaries and current limitations.
+
+Copy `.env.example` to `.env` to enable Gemini or an OpenAI-compatible provider. Keep `.env` private and never commit API keys. Without an API key, ordinary browsing, local PAGE X-RAY and the Attack Arena remain available.
+
+Run the security regression suite with `npm run test:security`.
 
 ## Architecture
 
@@ -177,12 +188,12 @@ This is a **hackathon MVP**, not a production-ready browser or universal web age
 
 - Appointment providers, booking history and checkout are controlled local demo fixtures. **No real clinic appointment is created and no real payment is processed.**
 - Demo payment methods do not collect card numbers, UPI PINs or bank credentials.
-- Appointment planning and provider ranking are deterministic in this version; there is no external LLM integration yet.
+- Appointment planning and provider ranking remain deterministic. The new optional LLM integration is currently limited to read-only questions grounded in the active page; it does not autonomously operate the browser.
 - Search presents result links and snippets; it does not yet generate an LLM-synthesised research answer.
-- Page understanding currently uses visible page text and extractive summarisation.
+- Page Q&A sends a bounded page-text snapshot to the configured LLM with explicit untrusted-content handling. PAGE X-RAY uses heuristics and can produce false positives or miss attacks.
 - Task execution is limited to the supported appointment workflow. Unsupported autonomous tasks are not claimed as completed.
 - Booking and simulated payment records are held in memory and reset when the local demo server restarts.
-- A production system would need persistent storage, real provider adapters, compliant payment integration, stronger permission mediation, stricter navigation/download policies, code signing and a security review.
+- TETHER's policy functions and six Attack Arena fixtures are an initial security foundation, not complete data-loss prevention. They are not yet wired around every native form submission, network request, download or all existing workflow actions. A production system still needs end-to-end privileged-action mediation, sensitive-data provenance at real sources and sinks, persistent storage, real provider adapters, compliant payment integration, stricter navigation/download policies, code signing and an independent security review.
 
 ## Repository layout
 
