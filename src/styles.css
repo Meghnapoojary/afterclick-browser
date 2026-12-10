@@ -964,3 +964,5 @@ body, .app-shell { background: var(--bg); color: var(--text); }
 .agent-task-step small { color:#797387; font-size:8px; line-height:1.45; overflow-wrap:anywhere; }
 .agent-task-step em { color:#718c7c; font:normal 7px 'DM Mono',monospace; }
 .agent-task-current { display:block; margin-top:7px; color:#858092; font-size:8px; overflow-wrap:anywhere; }
+
+.tether-arena-result .arena-evidence { display:block; margin-top:4px; padding:6px 7px; border-radius:6px; color:#8b5546; background:#fff8f4; line-height:1.45; overflow-wrap:anywhere; }
