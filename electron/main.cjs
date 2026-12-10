@@ -683,7 +683,6 @@ async function approveAndBook(taskId, providerId, paymentInfo) {
 
   const cleanName = String(paymentInfo?.customerName || '').trim();
   if (!cleanName || !['DEMO_UPI', 'DEMO_CARD'].includes(paymentInfo?.method)) throw new Error('Enter the appointment name and choose a demo payment method to continue.');
-  enforceUserApprovedCheckout(taskId, cleanName);
   // First check history so a repeated click or resumed task cannot blindly submit again.
   publishAgentStage('preflight', 'Checking existing booking history before any new submission.', taskId);
   const preflight = await readAuthoritativeLedger(taskId);
@@ -700,6 +699,7 @@ async function approveAndBook(taskId, providerId, paymentInfo) {
     // Same task has already submitted once. Only the explicit retry action may submit again.
     return createOutcomeReceipt(taskId, provider, 'NOT_SENT', preflight, 'REPEAT_APPROVAL_BLOCKED');
   }
+  enforceUserApprovedCheckout(taskId, cleanName);
   taskBookingAttempts.set(taskId, attempts + 1);
   return submitApprovedBooking(taskId, providerId, { customerName: cleanName, method: paymentInfo.method }, false);
 }
@@ -728,7 +728,6 @@ async function retryBooking(taskId, providerId, paymentInfo) {
 
   const cleanName = String(paymentInfo?.customerName || '').trim();
   if (!cleanName || !['DEMO_UPI', 'DEMO_CARD'].includes(paymentInfo?.method)) throw new Error('Enter the appointment name and choose a demo payment method to continue.');
-  enforceUserApprovedCheckout(taskId, cleanName);
   // A fresh authoritative zero-result check is mandatory immediately before retry.
   publishAgentStage('preflight', 'Rechecking booking history immediately before the user-approved retry.', taskId);
   addJournal('RETRY_PREFLIGHT_STARTED', 'Checking the same task history again before the user-approved retry.', taskId);
@@ -737,6 +736,7 @@ async function retryBooking(taskId, providerId, paymentInfo) {
     return createOutcomeReceipt(taskId, provider, 'NOT_SENT', preflight, 'RETRY_PREFLIGHT_BLOCKED');
   }
 
+  enforceUserApprovedCheckout(taskId, cleanName);
   taskBookingAttempts.set(taskId, (taskBookingAttempts.get(taskId) || 0) + 1);
   addJournal('RETRY_PREFLIGHT_PASSED', 'Authoritative history still has zero matching records; user-approved retry may proceed.', taskId);
   return submitApprovedBooking(taskId, providerId, { customerName: cleanName, method: paymentInfo.method }, true);
