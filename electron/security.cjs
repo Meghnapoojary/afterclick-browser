@@ -110,9 +110,10 @@ function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOr
       /(csrf|token|session|auth|secret|email|phone|mobile|ssn|address|full.?name|date.?of.?birth)/.test(name + " " + hint);
   });
   const userText = String(additionalText || "");
-  const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + userText;
+  const formsText = JSON.stringify(Array.isArray(snapshot?.forms) ? snapshot.forms : []);
+  const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + formsText + "\n" + userText;
   const secretPattern = /(?:api[_ -]?key|access[_ -]?token|password|client[_ -]?secret)\s*[:=]\s*[^\s<>"']{8,}|-----BEGIN (?:RSA )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/-]{16,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b|\bAIza[0-9A-Za-z_-]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b/i;
-  const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(userText) || /(?=(?:\D*\d){10,15}\D*$)\+?\d[\d\s().-]{8,}\d/.test(userText);
+  const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(userText + " " + formsText) || /(?=(?:\D*\d){10,15}\D*$)\+?\d[\d\s().-]{8,}\d/.test(userText);
   if (secretPattern.test(text)) return ["secret"];
   if (privateHost || privatePath || hasProhibitedControl || (options.includePersonalControls && hasPersonalControl) || personalGoalData) return ["personal"];
   return ["public"];
