@@ -530,7 +530,7 @@ export default function App() {
           <div className="brand-mark"><Sparkles size={17} strokeWidth={2.1} /></div>
           <div className="brand-name">AFTER<span>CLICK</span><small>BROWSE · UNDERSTAND · ACT · VERIFY</small></div>
         </div>
-        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">TETHER INTEGRATED · 0.7</span></div>
+        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">TETHER INTEGRATED</span></div>
         <div className="header-actions"><div className="privacy-chip"><LockKeyhole size={12} /> DEMO CHECKOUT ONLY</div><button className="icon-button" title="New tab" onClick={openNewTab}><Plus size={16} /></button><button className="icon-button" title="Reset demo session" onClick={resetDemo}><RefreshCw size={15} /></button></div>
       </header>
 
