@@ -435,6 +435,9 @@ async function createTab(url = `${BASE_URL}/`) {
   view.setVisible(false);
   const tab = { id, view, title: 'New tab', url, loading: true };
   tabs.set(id, tab);
+  activeTabId = id;
+  setActiveViewBounds();
+  publishTabs();
   view.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:/i.test(target)) shell.openExternal(target);
     return { action: 'deny' };
@@ -443,19 +446,13 @@ async function createTab(url = `${BASE_URL}/`) {
   view.webContents.on('did-start-loading', () => { tab.loading = true; publishTabs(); });
   view.webContents.on('did-stop-loading', () => {
     tab.loading = false; tab.url = view.webContents.getURL(); publishTabs();
-    captureActivePageSnapshot(id).then((snapshot) => {
-      const report = tetherSecurity.scanPage(snapshot);
-      addJournal('TETHER_AUTOMATIC_PAGE_SCAN', report.findings.length + ' findings · ' + report.risk, null);
-      publishBrowserEvent('tether-scan', { tabId: id, report });
-    }).catch(() => {});
+    scanTabForTether(id);
   });
   view.webContents.on('did-navigate', (_event, target) => { tab.url = target; publishTabs(); });
-  view.webContents.on('did-navigate-in-page', (_event, target) => { tab.url = target; publishTabs(); });
+  view.webContents.on('did-navigate-in-page', (_event, target) => { tab.url = target; publishTabs(); scanTabForTether(id); });
   view.webContents.on('render-process-gone', (_event, details) => publishBrowserEvent('crash', { tabId: id, details }));
   view.webContents.on('destroyed', () => tabs.delete(id));
   await view.webContents.loadURL(normaliseUrl(url)).catch((error) => publishBrowserEvent('navigation-error', { message: error.message }));
-  activeTabId = id;
-  setActiveViewBounds();
   publishTabs();
   return id;
 }
@@ -854,6 +851,14 @@ async function captureActivePageSnapshot(tabId = activeTabId) {
   if (!tab || tab.view.webContents.isDestroyed()) throw new Error("No active browser page is available.");
   return captureSnapshotFromWebContents(tab.view.webContents);
 }
+function scanTabForTether(tabId) {
+  captureActivePageSnapshot(tabId).then((snapshot) => {
+    const report = tetherSecurity.scanPage(snapshot);
+    addJournal("TETHER_AUTOMATIC_PAGE_SCAN", report.findings.length + " findings · " + report.risk, null);
+    publishBrowserEvent("tether-scan", { tabId, report });
+  }).catch(() => {});
+}
+
 async function runAgentTask(goal, tabId = activeTabId) {
   const cleanGoal = String(goal || "").trim().slice(0, 2000);
   if (!cleanGoal) throw new Error("Describe what you want AFTERCLICK to do.");
