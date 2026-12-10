@@ -530,8 +530,8 @@ export default function App() {
           <div className="brand-mark"><Sparkles size={17} strokeWidth={2.1} /></div>
           <div className="brand-name">AFTER<span>CLICK</span><small>BROWSE · UNDERSTAND · ACT · VERIFY</small></div>
         </div>
-        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">MVP 0.6.1</span></div>
-        <div className="header-actions"><div className="privacy-chip"><LockKeyhole size={12} /> LOCAL DEMO</div><button className="icon-button" title="New tab" onClick={openNewTab}><Plus size={16} /></button><button className="icon-button" title="Reset demo session" onClick={resetDemo}><RefreshCw size={15} /></button></div>
+        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">TETHER INTEGRATED · 0.7</span></div>
+        <div className="header-actions"><div className="privacy-chip"><LockKeyhole size={12} /> DEMO CHECKOUT ONLY</div><button className="icon-button" title="New tab" onClick={openNewTab}><Plus size={16} /></button><button className="icon-button" title="Reset demo session" onClick={resetDemo}><RefreshCw size={15} /></button></div>
       </header>
 
       <section className="browser-chrome">
@@ -669,7 +669,7 @@ export default function App() {
               {pageAnswer && <div className="tether-answer"><div><Sparkles size={13}/> AFTERCLICK AI {pageAnswer.provider ? '· '+pageAnswer.provider : ''}</div><p>{pageAnswer.answer}</p>{!pageAnswer.configured && <small>Configure an API key in your local environment to enable AI answers.</small>}</div>}
             </section>
             <div className="agent-tools"><button onClick={summarizePage}><MessageSquareText size={13} /> Summarize current page</button><button onClick={openLedger}><History size={13} /> Booking ledger</button></div>
-            <div className="agent-disclaimer">MVP SCOPE · WEB SEARCH + CONTROLLED APPOINTMENT WORKFLOW</div>
+            <div className="agent-disclaimer">AI RESEARCH + BOUNDED BROWSER ACTIONS · TETHER SECURITY</div>
           </div> : <div className="panel-scroll evidence-panel">
             {!receipt ? <div className="evidence-empty"><div className="evidence-empty-icon"><FileCheck2 size={23} /></div><h2>No receipt yet</h2><p>After an approved task, AFTERCLICK will show the provider record, payment status and independent verification here.</p><button className="secondary-button" onClick={() => setRightTab('agent')}>Back to activity</button></div> : <>
               <div className="receipt-print-actions no-print"><div><b>Appointment acknowledgement</b><span>Print it or save a PDF copy for your records.</span></div><button className="print-acknowledgement" onClick={() => window.print()} disabled={receipt.status !== 'VERIFIED' || !receipt.booking}><Printer size={14} /> Print / Save PDF</button></div>
