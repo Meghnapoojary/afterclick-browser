@@ -982,3 +982,5 @@ body, .app-shell { background: var(--bg); color: var(--text); }
 .agent-task-form-review button:hover { background:#805332; }
 .agent-task-result.status-submitted { border-color:#e6c9aa; }
 .agent-task-result.status-submitted .agent-task-result-head b { color:#94613c; }
+
+.tether-arena-result > div small:first-of-type { color:#a15b45; }
