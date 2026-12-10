@@ -902,6 +902,21 @@ async function runAgentTask(goal, tabId = activeTabId) {
       publishBrowserEvent("agent-log", { message: "AFTERCLICK paused for manual review before a consequential action." });
       return { taskId, status: "approval_required", answer: "AFTERCLICK paused before a consequential action. Review the request and complete it yourself in the website; AFTERCLICK has not submitted or changed anything.", pendingAction: action.description, trace, currentPage: { title: page.title, url: page.url } };
     }
+    if (action.action === "search_web" || action.action === "open_url") {
+      const outgoingText = action.action === "search_web" ? action.query : action.url;
+      const outgoingClassification = tetherSecurity.classifyPageDataForEgress({
+        url: BASE_URL + "/", fragments: [], sensitiveControls: []
+      }, outgoingText, BASE_URL);
+      const outgoingDecision = tetherSecurity.evaluateDataEgress({
+        classifications: outgoingClassification, sink: "external-network"
+      });
+      if (outgoingDecision.decision !== "allow") {
+        trace.push({ step: stepNumber, action: action.action, detail: "TETHER blocked sensitive information in the outbound search/navigation request.", decision: "blocked" });
+        addJournal("TETHER_OUTBOUND_REQUEST_BLOCKED", outgoingDecision.reasonCode, taskId);
+        publishBrowserEvent("agent-log", { message: "TETHER DATA-FLOW GUARD blocked sensitive information in an outbound web request." });
+        return { taskId, status: "blocked", answer: "TETHER blocked this search or navigation because its outbound request appears to contain personal or secret information.", trace, currentPage: { title: page.title, url: page.url } };
+      }
+    }
     let capability = "";
     let destination = "";
     if (action.action === "search_web") capability = "web.search";
