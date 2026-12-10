@@ -138,8 +138,22 @@ async function planNextAction({ goal, page, securityReport, history }) {
     try { parsed = new URL(action.url); } catch { throw new Error("The AI planner returned an invalid URL."); }
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("The AI planner returned a disallowed URL.");
   }
-  if (action.action === "finish" && typeof action.answer !== "string") throw new Error("The AI planner returned no final answer.");
-  if (action.action === "request_approval" && typeof action.description !== "string") action.description = "A consequential action needs your review.";
+  if (action.action === "finish") {
+    if (typeof action.answer !== "string" || !action.answer.trim()) throw new Error("The AI planner returned no final answer.");
+    action.answer = action.answer.slice(0, 6000);
+  }
+  if (action.action === "request_approval") {
+    if (typeof action.description !== "string" || !action.description.trim()) action.description = "A consequential action needs your review.";
+    action.description = action.description.slice(0, 500);
+    if (action.operation !== undefined && action.operation !== "form.submit") {
+      throw new Error("The AI planner returned an invalid approval operation.");
+    }
+    if (action.operation === "form.submit" &&
+        (!Number.isInteger(action.formIndex) || action.formIndex < 0 || action.formIndex > 19)) {
+      throw new Error("The AI planner returned an invalid approval operation or form index.");
+    }
+    if (action.operation !== "form.submit") delete action.formIndex;
+  }
   return { configured: true, action };
 }
 module.exports = { askPage, planNextAction, getConfig };
