@@ -60,7 +60,7 @@ function evaluateAgentAction(action, permissions) {
     return { decision: "block", reasonCode: "CAPABILITY_NOT_GRANTED", reason: "This task has not been granted " + action.capability + "." };
   }
   const nonPrivilegedPageCapabilities = ["page.read", "web.search", "page.navigate"];
-  if (action.pageInfluenced && !nonPrivilegedPageCapabilities.includes(action.capability)) {
+  if (action.pageInfluenced && !nonPrivilegedPageCapabilities.includes(action.capability) && !action.exactUserApproval) {
     return { decision: "block", reasonCode: "UNTRUSTED_PAGE_AUTHORITY", reason: "A webpage cannot grant permissions or authorize privileged actions." };
   }
   if (action.capability === "page.navigate" && !isPublicHttpUrl(action.destination)) {
