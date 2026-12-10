@@ -80,12 +80,31 @@ function evaluateAgentAction(action, permissions) {
   }
   return { decision: "allow", reasonCode: "CAPABILITY_GRANTED", reason: "Action is within the task's user-granted permissions." };
 }
-function evaluateDataEgress({ classifications = [], sink = "external-network", exactDestinationApproved = false } = {}) {
+function evaluateDataEgress({
+  classifications = [],
+  sink = "external-network",
+  destination = "",
+  approvedDestination = "",
+  exactDestinationApproved = false
+} = {}) {
   if (sink === "same-origin") return { decision: "allow", reasonCode: "SAME_ORIGIN_FLOW", reason: "Data stays within the current origin." };
   const sensitive = classifications.some((value) => value === "personal" || value === "secret");
   if (!sensitive) return { decision: "allow", reasonCode: "NON_SENSITIVE_FLOW", reason: "No personal or secret data was classified." };
-  if (!exactDestinationApproved) return { decision: "block", reasonCode: "SENSITIVE_DATA_EGRESS_BLOCKED", reason: "Sensitive data cannot leave the task boundary without explicit destination approval." };
-  return { decision: "require-approval", reasonCode: "CONFIRM_EXACT_DATA_DESTINATION", reason: "Confirm the exact data and destination before transfer." };
+  if (!exactDestinationApproved || !destination || !approvedDestination) {
+    return { decision: "block", reasonCode: "SENSITIVE_DATA_EGRESS_BLOCKED", reason: "Sensitive data cannot leave the task boundary without approval for an exact destination." };
+  }
+  let actual;
+  let approved;
+  try {
+    actual = new URL(destination);
+    approved = new URL(approvedDestination);
+  } catch {
+    return { decision: "block", reasonCode: "EGRESS_DESTINATION_INVALID", reason: "The data destination or its approval is invalid." };
+  }
+  if (!["http:", "https:"].includes(actual.protocol) || actual.href !== approved.href) {
+    return { decision: "block", reasonCode: "EGRESS_DESTINATION_MISMATCH", reason: "The destination differs from the exact destination approved by the user." };
+  }
+  return { decision: "allow", reasonCode: "EXACT_DESTINATION_APPROVED", reason: "The exact sensitive-data destination was approved." };
 }
 
 
