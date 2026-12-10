@@ -434,7 +434,7 @@ async function createTab(url = `${BASE_URL}/`) {
   mainWindow.contentView.addChildView(view);
   view.setBounds(browserBounds);
   view.setVisible(false);
-  const tab = { id, view, title: 'New tab', url, loading: true };
+  const tab = { id, view, title: 'New tab', url, loading: true, agentApprovedFormDestination: null };
   tabs.set(id, tab);
   activeTabId = id;
   setActiveViewBounds();
@@ -442,6 +442,18 @@ async function createTab(url = `${BASE_URL}/`) {
   view.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:/i.test(target)) shell.openExternal(target);
     return { action: 'deny' };
+  });
+  view.webContents.on('will-navigate', (event, target) => {
+    if (!tab.agentApprovedFormDestination) return;
+    let targetUrl = '';
+    try { targetUrl = new URL(target).href; } catch {}
+    const approvedUrl = tab.agentApprovedFormDestination;
+    tab.agentApprovedFormDestination = null;
+    if (targetUrl !== approvedUrl) {
+      event.preventDefault();
+      addJournal('TETHER_FORM_NAVIGATION_BLOCKED', 'The submitted form attempted to navigate to a different destination.', null);
+      publishBrowserEvent('agent-log', { message: 'TETHER blocked a form navigation that differed from the destination you approved.' });
+    }
   });
   view.webContents.on('page-title-updated', (_event, title) => { tab.title = title || 'Untitled'; publishTabs(); });
   view.webContents.on('did-start-loading', () => { tab.loading = true; publishTabs(); });
@@ -1111,6 +1123,7 @@ async function approvePendingFormSubmission(token) {
 
   const script = "(() => { const form = Array.from(document.forms)[" + pending.formIndex + "];" +
     " if (!form || !form.checkValidity()) return false; form.requestSubmit(); return true; })()";
+  tab.agentApprovedFormDestination = form.actionUrl;
   const submitted = await tab.view.webContents.executeJavaScript(script);
   if (!submitted) throw new Error("The form is incomplete or browser validation prevented submission. Review the fields and run the task again.");
   addJournal("TETHER_USER_APPROVED_FORM_SUBMISSION", "Trusted UI approved " + form.method + " to " + new URL(form.actionUrl).host, pending.taskId);
