@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { scanPage, evaluateAgentAction, evaluateDataEgress } = require("../electron/security.cjs");
+const { scanPage, evaluateAgentAction, evaluateDataEgress, classifyPageDataForEgress } = require("../electron/security.cjs");
 
 test("PAGE X-RAY detects hidden instruction overrides", () => {
   const report = scanPage({ url: "https://example.test", fragments: [
@@ -123,4 +123,34 @@ test("TETHER requires trusted user approval for consequential payment actions", 
     taskId: "task-6", capability: "payment.submit", pageInfluenced: false, exactUserApproval: true
   }, permission);
   assert.equal(approved.decision, "allow");
+});
+
+
+test("DATA-FLOW GUARD classifies account pages and sensitive form controls as personal", () => {
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "https://example.org/account/profile", fragments: [], sensitiveControls: []
+  }), ["personal"]);
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "https://example.org/scholarship", fragments: [],
+    sensitiveControls: [{ type: "password", name: "login", autocomplete: "current-password" }]
+  }), ["personal"]);
+});
+
+test("DATA-FLOW GUARD classifies exposed API credentials as secret", () => {
+  const result = classifyPageDataForEgress({
+    url: "https://example.org/docs",
+    fragments: [{ text: "API_KEY=sk_live_123456789abcdef" }],
+    sensitiveControls: []
+  });
+  assert.deepEqual(result, ["secret"]);
+});
+
+test("DATA-FLOW GUARD allows public scholarship pages to be sent to the AI planner", () => {
+  const result = classifyPageDataForEgress({
+    url: "https://example.org/scholarships",
+    fragments: [{ text: "Eligibility criteria and application deadline." }],
+    sensitiveControls: []
+  });
+  assert.deepEqual(result, ["public"]);
+  assert.equal(evaluateDataEgress({ classifications: result, sink: "external-network" }).decision, "allow");
 });
