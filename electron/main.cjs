@@ -973,7 +973,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
             if (form.prohibitedFields.length) {
               pendingAction = "This form contains password, file-upload or payment/credential fields. TETHER will not submit it; complete it manually if you trust the site.";
             } else if (!safeForm) {
-              pendingAction = "This form uses an unsupported method, target, upload encoding or non-public destination. TETHER will not submit it.";
+              pendingAction = "This form uses an unsupported method, target, upload encoding, cross-origin hidden fields or non-public destination. TETHER will not submit it.";
             } else {
               const formClassifications = tetherSecurity.classifyPageDataForEgress({
                 url: form.pageUrl, fragments: [], sensitiveControls: form.fields
