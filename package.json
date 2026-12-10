@@ -2,7 +2,7 @@
   "name": "afterclick-desktop",
   "version": "0.6.2",
   "private": true,
-  "description": "AFTERCLICK \u2014 a desktop browser MVP for browsing, guided tasks and evidence-backed outcome verification.",
+  "description": "AFTERCLICK — a desktop browser MVP for browsing, guided tasks and evidence-backed outcome verification.",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "node scripts/dev.cjs",
@@ -11,7 +11,8 @@
     "check": "tsc --noEmit --pretty false",
     "pack:win": "npm run build && electron-builder --win --x64 --dir --publish never",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
-    "dist:win:portable": "npm run build && electron-builder --win portable --x64 --publish never"
+    "dist:win:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "test:security": "node --test tests/*.test.cjs"
   },
   "dependencies": {
     "lucide-react": "1.78.0",
