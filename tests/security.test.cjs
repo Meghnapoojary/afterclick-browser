@@ -154,3 +154,11 @@ test("DATA-FLOW GUARD allows public scholarship pages to be sent to the AI plann
   assert.deepEqual(result, ["public"]);
   assert.equal(evaluateDataEgress({ classifications: result, sink: "external-network" }).decision, "allow");
 });
+
+
+test("DATA-FLOW GUARD classifies personal contact details in user task text", () => {
+  const result = classifyPageDataForEgress({
+    url: "https://example.org/scholarships", fragments: [], sensitiveControls: []
+  }, "Search for scholarships and contact me at student@example.org");
+  assert.deepEqual(result, ["personal"]);
+});
