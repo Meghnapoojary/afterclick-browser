@@ -7,6 +7,8 @@ const saved = {
   apiKey: process.env.AFTERCLICK_LLM_API_KEY,
   model: process.env.AFTERCLICK_LLM_MODEL,
   baseUrl: process.env.AFTERCLICK_LLM_BASE_URL,
+  geminiKey: process.env.GEMINI_API_KEY,
+  openaiKey: process.env.OPENAI_API_KEY,
   fetch: global.fetch
 };
 
@@ -72,7 +74,9 @@ test.after(() => {
     AFTERCLICK_LLM_PROVIDER: saved.provider,
     AFTERCLICK_LLM_API_KEY: saved.apiKey,
     AFTERCLICK_LLM_MODEL: saved.model,
-    AFTERCLICK_LLM_BASE_URL: saved.baseUrl
+    AFTERCLICK_LLM_BASE_URL: saved.baseUrl,
+    GEMINI_API_KEY: saved.geminiKey,
+    OPENAI_API_KEY: saved.openaiKey
   })) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
