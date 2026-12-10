@@ -202,12 +202,12 @@ This is a **hackathon MVP**, not a production-ready browser or universal web age
 
 - Appointment providers, booking history and checkout are controlled local demo fixtures. **No real clinic appointment is created and no real payment is processed.**
 - Demo payment methods do not collect card numbers, UPI PINs or bank credentials.
-- Appointment planning and provider ranking remain deterministic. The new optional LLM integration is currently limited to read-only questions grounded in the active page; it does not autonomously operate the browser.
+- Appointment planning and provider ranking in the clinic demonstration remain deterministic. The separate AI task agent uses the configured LLM for bounded public-web research, grounded navigation and a narrowly scoped, user-approved public-form workflow.
 - Search presents result links and snippets; it does not yet generate an LLM-synthesised research answer.
 - Page Q&A sends a bounded page-text snapshot to the configured LLM with explicit untrusted-content handling. PAGE X-RAY uses heuristics and can produce false positives or miss attacks.
-- Task execution is limited to the supported appointment workflow. Unsupported autonomous tasks are not claimed as completed.
+- The AI agent is intentionally bounded to public search, grounded public-page navigation and supported public-form submission. It does not have arbitrary click, file, credential, cross-tab, upload, download, purchase or messaging tools. Unsupported tasks are paused or declined rather than reported as complete.
 - Booking and simulated payment records are held in memory and reset when the local demo server restarts.
-- TETHER's policy functions and six Attack Arena fixtures are an initial security foundation, not complete data-loss prevention. They are not yet wired around every native form submission, network request, download or all existing workflow actions. A production system still needs end-to-end privileged-action mediation, sensitive-data provenance at real sources and sinks, persistent storage, real provider adapters, compliant payment integration, stricter navigation/download policies, code signing and an independent security review.
+- TETHER's policy functions are integrated into the AI agent's search, navigation and supported form-approval paths, and the agent's top-level navigation requests are checked against DNS-resolved public addresses. This is not universal data-loss prevention: it does not mediate every website-originated fetch/XHR, native form submission, download, iframe or all browser activity. PAGE X-RAY is heuristic and cannot guarantee detection. A production system still needs end-to-end network and data provenance enforcement, persistent storage, real provider adapters, compliant payment integration, stricter download/iframe policies, code signing and an independent security review.
 
 ## Repository layout
 
