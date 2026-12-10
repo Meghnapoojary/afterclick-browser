@@ -291,6 +291,28 @@ export default function App() {
     } finally { setArenaRunning(false); }
   };
 
+  const approveAgentForm = async (token: string) => {
+    if (!window.afterclick) return;
+    try {
+      const result = await window.afterclick.approvePendingForm(token);
+      setAgentTask((current) => current ? {
+        ...current,
+        status: 'submitted',
+        answer: 'The form submission was initiated after your explicit approval. Check the website response and verify the outcome; AFTERCLICK does not claim success from the submit event alone.',
+        pendingAction: undefined,
+        pendingForm: undefined,
+        trace: [...current.trace, { step: current.trace.length + 1, action: 'form.submit', detail: result.method + ' to ' + result.actionUrl, decision: 'user-approved' }]
+      } : current);
+      addLog('TETHER authorized the exact form submission. Verify the website response before treating the task as complete.', 'warning');
+    } catch (error) {
+      setAgentTask((current) => current ? {
+        ...current, pendingForm: undefined,
+        answer: 'TETHER did not submit the form. ' + (error instanceof Error ? error.message : 'The approval could not be completed.')
+      } : current);
+      addLog(error instanceof Error ? error.message : 'TETHER did not submit the form.', 'warning');
+    }
+  };
+
   const openAttackFixture = async (id: string) => {
     if (!window.afterclick) return;
     try {
@@ -610,8 +632,16 @@ export default function App() {
                 <div><small>Can search and read public webpages. It pauses before purchases, uploads, messages or submissions.</small><button type="submit" disabled={!agentGoal.trim() || isRunningAgentTask}>{isRunningAgentTask ? <LoaderCircle size={13} className="spin"/> : <ArrowUpRight size={13}/>} {isRunningAgentTask ? 'Working…' : 'Run task'}</button></div>
               </form>
               {agentTask && <div className={`agent-task-result status-${agentTask.status}`}>
-                <div className="agent-task-result-head"><b>{agentTask.status === 'completed' ? 'TASK COMPLETED' : agentTask.status === 'approval_required' ? 'REVIEW REQUIRED' : agentTask.status === 'blocked' ? 'ACTION BLOCKED BY TETHER' : agentTask.status === 'not_configured' ? 'AI NOT CONFIGURED' : 'TASK PAUSED'}</b><span>{agentTask.trace.length} STEPS</span></div>
+                <div className="agent-task-result-head"><b>{agentTask.status === 'completed' ? 'TASK COMPLETED' : agentTask.status === 'submitted' ? 'SUBMISSION INITIATED · VERIFY RESULT' : agentTask.status === 'approval_required' ? 'REVIEW REQUIRED' : agentTask.status === 'blocked' ? 'ACTION BLOCKED BY TETHER' : agentTask.status === 'not_configured' ? 'AI NOT CONFIGURED' : 'TASK PAUSED'}</b><span>{agentTask.trace.length} STEPS</span></div>
                 <p>{agentTask.answer}</p>
+                {agentTask.pendingForm && <div className="agent-task-form-review">
+                  <b>EXACT FORM SUBMISSION REVIEW</b>
+                  <span>{agentTask.pendingForm.method} · {agentTask.pendingForm.actionHost}</span>
+                  <small>Destination: {agentTask.pendingForm.actionUrl}</small>
+                  <div className="agent-task-fields">{agentTask.pendingForm.fields.map((field,index)=><div key={field.name+'-'+index}><b>{field.name || field.label || 'Unnamed field'}</b><small>{field.type}{field.required ? ' · required' : ''}{field.hidden ? ' · hidden' : ''}{field.disabled ? ' · disabled' : ''}</small></div>)}</div>
+                  <small>AFTERCLICK has not read or filled field values. Fill the form yourself in the browser, verify the destination and fields, then approve below. Password, file and payment forms are not supported.</small>
+                  <button onClick={()=>{void approveAgentForm(agentTask.pendingForm!.token);}}>I reviewed this form — approve and submit</button>
+                </div>}
                 {agentTask.pendingAction && <div className="agent-task-approval"><b>Manual review needed</b><span>{agentTask.pendingAction}</span><small>No form was submitted and no external action was taken.</small></div>}
                 {agentTask.trace.map((step)=><div className="agent-task-step" key={step.step}><span>{String(step.step).padStart(2,'0')}</span><div><b>{step.action.replace(/_/g,' ')}</b><small>{step.detail}</small></div><em>{step.decision}</em></div>)}
                 {agentTask.currentPage.url && <small className="agent-task-current">Current page: {agentTask.currentPage.title || agentTask.currentPage.url}</small>}
