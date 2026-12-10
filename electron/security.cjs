@@ -97,7 +97,7 @@ function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOr
     const name = String(control?.name || "").toLowerCase();
     return ["password", "email", "tel", "file"].includes(type) ||
       /^(cc-|current-password|new-password|one-time-code)/.test(autocomplete) ||
-      /(csrf|token|session|auth|secret)/.test(name);
+      /(csrf|token|session|auth|secret|password|email|phone|mobile|ssn|credit.?card)/.test(name);
   });
   const userText = String(additionalText || "");
   const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + userText;
