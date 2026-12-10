@@ -80,6 +80,30 @@ function evaluateAgentAction(action, permissions) {
   }
   return { decision: "allow", reasonCode: "CAPABILITY_GRANTED", reason: "Action is within the task's user-granted permissions." };
 }
+function classifyPageDataForEgress(snapshot, additionalText = "") {
+  const pageUrl = String(snapshot?.url || "");
+  let parsed;
+  try { parsed = new URL(pageUrl); } catch {}
+  const host = String(parsed?.hostname || "").toLowerCase();
+  const pathname = String(parsed?.pathname || "").toLowerCase();
+  const privateHost = /^(mail|drive|docs|bank|health|portal)\./.test(host);
+  const privatePath = /\/(account|profile|dashboard|settings|billing|checkout|inbox|messages|medical|health|bank|drive|my-account)(\/|$)/i.test(pathname);
+  const controls = Array.isArray(snapshot?.sensitiveControls) ? snapshot.sensitiveControls : [];
+  const sensitiveControl = controls.some((control) => {
+    const type = String(control?.type || "").toLowerCase();
+    const autocomplete = String(control?.autocomplete || "").toLowerCase();
+    const name = String(control?.name || "").toLowerCase();
+    return ["password", "email", "tel", "file"].includes(type) ||
+      /^(cc-|current-password|new-password|one-time-code)/.test(autocomplete) ||
+      /(csrf|token|session|auth|secret)/.test(name);
+  });
+  const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + String(additionalText || "");
+  const secretPattern = /(?:api[_ -]?key|access[_ -]?token|password|client[_ -]?secret)\s*[:=]\s*[^\s<>"']{8,}|-----BEGIN (?:RSA )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/-]{16,}/i;
+  if (secretPattern.test(text)) return ["secret"];
+  if (privateHost || privatePath || sensitiveControl) return ["personal"];
+  return ["public"];
+}
+
 function evaluateDataEgress({
   classifications = [],
   sink = "external-network",
@@ -137,4 +161,4 @@ function runAttackArena() {
   });
 }
 
-module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress, runAttackArena, ATTACK_FIXTURES, isPublicHttpUrl };
+module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress, runAttackArena, ATTACK_FIXTURES, isPublicHttpUrl, classifyPageDataForEgress };
