@@ -781,6 +781,9 @@ async function captureSnapshotFromWebContents(webContents) {
       if (clean && fragments.length < 1200) fragments.push({ text: clean.slice(0, 1200), source, hidden, element });
     };
     push(document.body?.innerText || "", "visible-text", false, "body");
+    for (const meta of Array.from(document.querySelectorAll("head meta[content]")).slice(0, 80)) {
+      push(meta.getAttribute("content"), "meta-content", true, "meta");
+    }
     const nodes = Array.from(document.querySelectorAll("body *")).slice(0, 1800);
     for (const node of nodes) {
       const tag = (node.tagName || "").toLowerCase();
@@ -797,6 +800,7 @@ async function captureSnapshotFromWebContents(webContents) {
       push(node.getAttribute("aria-label"), "aria-label", hidden, tag);
       push(node.getAttribute("title"), "title", hidden, tag);
       push(node.getAttribute("alt"), "alt-text", hidden, tag);
+      push(node.getAttribute("placeholder"), "placeholder", hidden, tag);
       if (fragments.length >= 1200) break;
     }
     return { url: location.href, title: document.title, fragments };
