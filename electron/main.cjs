@@ -787,19 +787,27 @@ async function captureActivePageSnapshot(tabId = activeTabId) {
     return { url: location.href, title: document.title, fragments };
   })()`);
 }
-ipcMain.handle('agent:run-task', async (_event, goal) => runAgentTask(goal));
-ipcMain.handle('tether:run-attack-arena', () => {
+function assertTrustedRenderer(event) {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+    throw new Error('This security operation is available only from the trusted AFTERCLICK interface.');
+  }
+}
+ipcMain.handle('agent:run-task', async (event, goal) => { assertTrustedRenderer(event); return runAgentTask(goal); });
+ipcMain.handle('tether:run-attack-arena', (event) => {
+  assertTrustedRenderer(event);
   const results = tetherSecurity.runAttackArena();
   addJournal('TETHER_ATTACK_ARENA_RUN', results.filter((item) => item.passed).length + '/' + results.length + ' isolated scenarios passed', null);
   return { results, total: results.length, passed: results.filter((item) => item.passed).length, failed: results.filter((item) => !item.passed).length, disclaimer: 'Deterministic local fixtures only. This is not a real-world security certification.' };
 });
-ipcMain.handle('tether:scan-active-page', async () => {
+ipcMain.handle('tether:scan-active-page', async (event) => {
+  assertTrustedRenderer(event);
   const snapshot = await captureActivePageSnapshot();
   const report = tetherSecurity.scanPage(snapshot);
   addJournal('TETHER_PAGE_SCAN', report.findings.length + ' findings · ' + report.risk, null);
   return report;
 });
-ipcMain.handle('agent:ask-page', async (_event, question) => {
+ipcMain.handle('agent:ask-page', async (event, question) => {
+  assertTrustedRenderer(event);
   const cleanQuestion = String(question || '').trim().slice(0, 2000);
   if (!cleanQuestion) throw new Error('Enter a question about the current page.');
   const snapshot = await captureActivePageSnapshot();
