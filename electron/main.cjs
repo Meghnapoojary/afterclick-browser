@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, session } = require('electron');
 
 // Load developer-local API configuration without committing secrets.
 try { process.loadEnvFile(require('node:path').join(__dirname, '..', '.env')); } catch (error) {
@@ -32,6 +32,7 @@ const payments = [];
 const receipts = [];
 const searchSessions = new Map();
 const pendingFormApprovals = new Map();
+const agentNavigationContents = new Set();
 
 const PROVIDERS = [
   {
@@ -392,6 +393,25 @@ function startDemoServer() {
       console.log(`[AFTERCLICK] Local demo server ready at ${BASE_URL}`);
       resolve();
     });
+  });
+}
+
+function installTetherNavigationGuard() {
+  // Intercept every agent-initiated top-level HTTP(S) request, including redirects.
+  // DNS is resolved at the request boundary; if any answer is private, the request is cancelled.
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+    if (details.resourceType !== 'mainFrame' || !agentNavigationContents.has(details.webContentsId)) {
+      callback({});
+      return;
+    }
+    tetherSecurity.resolvePublicHttpUrl(details.url).then((allowed) => {
+      if (!allowed) {
+        const tab = [...tabs.values()].find((item) => item.view.webContents.id === details.webContentsId);
+        if (tab) tab.agentNavigationBlocked = true;
+        addJournal('TETHER_AGENT_MAIN_FRAME_REQUEST_BLOCKED', String(details.url).slice(0, 180), null);
+        callback({ cancel: true });
+      } else callback({});
+    }).catch(() => callback({ cancel: true }));
   });
 }
 
@@ -1098,12 +1118,19 @@ async function runAgentTask(goal, tabId = activeTabId) {
       }
       tab.agentNavigationBlocked = false;
       tab.agentNavigationInProgress = true;
-      try { await tab.view.webContents.loadURL(action.url); }
-      finally { tab.agentNavigationInProgress = false; }
+      agentNavigationContents.add(tab.view.webContents.id);
+      try {
+        await tab.view.webContents.loadURL(action.url);
+      } catch (error) {
+        if (!tab.agentNavigationBlocked) throw error;
+      } finally {
+        tab.agentNavigationInProgress = false;
+        agentNavigationContents.delete(tab.view.webContents.id);
+      }
       if (tab.agentNavigationBlocked) {
         tab.agentNavigationBlocked = false;
-        trace.push({ step: stepNumber, action: "open_url", detail: "TETHER blocked a redirect to a local or private network destination.", decision: "blocked" });
-        return { taskId, status: "blocked", answer: "TETHER stopped a redirect to a local or private network destination.", trace, currentPage: { title: page.title, url: page.url } };
+        trace.push({ step: stepNumber, action: "open_url", detail: "TETHER blocked a request or redirect to a local or private network destination.", decision: "blocked" });
+        return { taskId, status: "blocked", answer: "TETHER stopped a request or redirect to a local or private network destination.", trace, currentPage: { title: page.title, url: page.url } };
       }
       trace.push({ step: stepNumber, action: "open_url", detail: action.url.slice(0, 240), decision: "allowed" });
       history.push({ action: "open_url", url: action.url });
@@ -1305,6 +1332,7 @@ if (!hasSingleInstanceLock) {
   app.whenReady().then(async () => {
     try {
       await startDemoServer();
+      installTetherNavigationGuard();
       createWindow();
       app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
     } catch (error) {
