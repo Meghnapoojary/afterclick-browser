@@ -841,7 +841,12 @@ async function captureSnapshotFromWebContents(webContents) {
       }
       if (fragments.length >= 1200) break;
     }
-    return { url: location.href, title: document.title, fragments };
+    const sensitiveControls = Array.from(document.querySelectorAll("input, textarea, select")).slice(0, 100).map((field) => ({
+      type: String(field.getAttribute("type") || field.tagName || "").toLowerCase(),
+      name: String(field.getAttribute("name") || field.getAttribute("id") || "").slice(0, 100),
+      autocomplete: String(field.getAttribute("autocomplete") || "").slice(0, 100)
+    }));
+    return { url: location.href, title: document.title, fragments, sensitiveControls };
   })()`);
 }
 async function captureActivePageSnapshot(tabId = activeTabId) {
@@ -863,6 +868,13 @@ async function runAgentTask(goal, tabId = activeTabId) {
   for (let stepNumber = 1; stepNumber <= 5; stepNumber += 1) {
     const snapshot = await captureActivePageSnapshot(tabId);
     const securityReport = tetherSecurity.scanPage(snapshot);
+    const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanGoal);
+    const egress = tetherSecurity.evaluateDataEgress({ classifications, sink: "external-network" });
+    if (egress.decision !== "allow") {
+      trace.push({ step: stepNumber, action: "llm_context_egress", detail: egress.reason, decision: "blocked" });
+      addJournal("TETHER_LLM_CONTEXT_EGRESS_BLOCKED", egress.reasonCode, taskId);
+      return { taskId, status: "blocked", answer: "TETHER DATA-FLOW GUARD prevented sending this task context to the external AI provider because the current page or request appears to contain private or secret information. Local browsing remains available.", trace, currentPage: { title: snapshot.title, url: snapshot.url } };
+    }
     const page = { title: snapshot.title, url: snapshot.url, text: snapshot.fragments.map((item) => item.text).join("\n").slice(0, 12000) };
     const planned = await afterclickLlm.planNextAction({ goal: cleanGoal, page, securityReport, history });
     if (!planned.configured) {
@@ -991,7 +1003,13 @@ ipcMain.handle('agent:ask-page', async (event, question) => {
   if (!cleanQuestion) throw new Error('Enter a question about the current page.');
   const snapshot = await captureActivePageSnapshot();
   const report = tetherSecurity.scanPage(snapshot);
-  const page = { url: snapshot.url, title: snapshot.title, text: snapshot.fragments.map((item) => item.text).join('\\n').slice(0, 12000) };
+  const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanQuestion);
+  const egress = tetherSecurity.evaluateDataEgress({ classifications, sink: "external-network" });
+  if (egress.decision !== "allow") {
+    addJournal("TETHER_LLM_CONTEXT_EGRESS_BLOCKED", egress.reasonCode, null);
+    throw new Error("TETHER DATA-FLOW GUARD blocked sending this page context to the external AI provider because it appears to contain private or secret information.");
+  }
+  const page = { url: snapshot.url, title: snapshot.title, text: snapshot.fragments.map((item) => item.text).join("\n").slice(0, 12000) };
   addJournal('TETHER_AI_PAGE_QUESTION', cleanQuestion.slice(0, 180), null);
   return afterclickLlm.askPage({ question: cleanQuestion, page, securityReport: report });
 });
