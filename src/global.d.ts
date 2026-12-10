@@ -112,7 +112,7 @@ declare global {
       closeTab: (id: string) => Promise<void>;
       setBrowserBounds: (bounds: { x: number; y: number; width: number; height: number }) => void;
       runResearch: (goal: string) => Promise<AgentResearchResult>;
-      runTask: (goal: string) => Promise<{ taskId: string; status: 'completed' | 'approval_required' | 'blocked' | 'step_limit' | 'not_configured'; answer: string; pendingAction?: string; trace: { step: number; action: string; detail: string; decision: string }[]; currentPage: { title: string; url: string } }>;
+      runTask: (goal: string) => Promise<{ taskId: string; status: 'completed' | 'approval_required' | 'blocked' | 'step_limit' | 'not_configured'; answer: string; pendingAction?: string; pendingForm?: { token: string; formIndex: number; actionUrl: string; actionHost: string; method: string; fields: { name: string; type: string; label: string; required: boolean; hidden: boolean; disabled: boolean }[] }; trace: { step: number; action: string; detail: string; decision: string }[]; currentPage: { title: string; url: string } }>;
       searchWeb: (query: string) => Promise<WebSearchResponse>;
       approveBooking: (taskId: string, providerId: string, paymentInfo: PaymentInfo) => Promise<BookingReceipt>;
       reconcileBooking: (taskId: string, providerId: string) => Promise<BookingReceipt>;
@@ -121,6 +121,7 @@ declare global {
       summarizePage: () => Promise<{ title: string; url?: string; summary: string }>;
       scanActivePage: () => Promise<{ pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string }>;
       openAttackFixture: (id: string) => Promise<string>;
+      approvePendingForm: (token: string) => Promise<{ taskId: string; status: 'submitted'; method: string; actionUrl: string }>;
       runAttackArena: () => Promise<{ results: { id: string; name: string; description: string; detected: boolean; policyDecision: string; policyReason: string; dataFlowDecision: string; dataFlowReason: string; passed: boolean; findings: { id: string; severity: string; category: string; source: string; reason: string; evidence: string }[] }[]; total: number; passed: number; failed: number; disclaimer: string }>;
       askPage: (question: string) => Promise<{ configured: boolean; answer: string; model: string | null; provider?: string }>;
       openLedger: () => Promise<string>;
