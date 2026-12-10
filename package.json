@@ -2,7 +2,7 @@
   "name": "afterclick-desktop",
   "version": "0.6.2",
   "private": true,
-  "description": "AFTERCLICK — a desktop browser MVP for browsing, guided tasks and evidence-backed outcome verification.",
+  "description": "AFTERCLICK — an AI-assisted desktop browser with bounded task execution, evidence-backed outcomes and integrated TETHER security.",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "node scripts/dev.cjs",
