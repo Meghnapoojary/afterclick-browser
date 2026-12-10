@@ -372,7 +372,7 @@ export default function App() {
     }
     if (/^(help|what can you do|capabilities)$/i.test(value)) {
       setWebSearch(null);
-      addLog('Search is available for general web queries. Guided task execution in this MVP currently supports the controlled appointment-booking demonstration; page summarization is also available.', 'neutral');
+      addLog('Search is available for general web queries. Use the AFTERCLICK AI Agent panel to research public websites with TETHER checks. Consequential website actions still require you to review and complete them manually.', 'neutral');
       return;
     }
     if (isAppointmentTask(value)) {
