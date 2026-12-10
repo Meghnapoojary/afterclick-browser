@@ -1052,6 +1052,55 @@ async function runAgentTask(goal, tabId = activeTabId) {
   };
 }
 
+async function approvePendingFormSubmission(token) {
+  const pending = pendingFormApprovals.get(String(token || ""));
+  if (!pending) throw new Error("This form approval expired or was already used. Run the task again to review it.");
+  pendingFormApprovals.delete(String(token));
+  if (Date.now() - pending.createdAt > 5 * 60 * 1000) throw new Error("This form approval expired. Review the form again.");
+  if (activeTabId !== pending.tabId) throw new Error("Switch back to the reviewed form tab before approving submission.");
+  const tab = tabs.get(pending.tabId);
+  if (!tab || tab.view.webContents.isDestroyed()) throw new Error("The reviewed form tab is no longer available.");
+
+  const form = await inspectFormForApproval(pending.tabId, pending.formIndex);
+  if (form.pageUrl !== pending.pageUrl || form.actionUrl !== pending.actionUrl ||
+      form.method !== pending.method || form.target !== pending.target ||
+      form.enctype !== pending.enctype || form.fingerprint !== pending.fingerprint) {
+    addJournal("TETHER_FORM_APPROVAL_INVALIDATED", "The page or form changed after review.", pending.taskId);
+    throw new Error("The page or form changed after review. TETHER cancelled submission; inspect it again.");
+  }
+  if (form.prohibitedFields.length || form.target !== "_self" ||
+      !["GET", "POST"].includes(form.method) || form.enctype.includes("multipart") ||
+      !tetherSecurity.isPublicHttpUrl(form.actionUrl)) {
+    throw new Error("TETHER blocked this unsupported or sensitive form.");
+  }
+  const snapshot = await captureActivePageSnapshot(pending.tabId);
+  const report = tetherSecurity.scanPage(snapshot);
+  if (report.risk === "high") throw new Error("TETHER blocked submission because PAGE X-RAY found high-risk instructions on this page.");
+  const classifications = tetherSecurity.classifyPageDataForEgress({
+    url: form.pageUrl, fragments: [], sensitiveControls: form.fields
+  }, form.actionUrl, BASE_URL);
+  if (classifications.includes("secret")) throw new Error("TETHER blocked transmission of data classified as a secret.");
+  const permission = { taskId: pending.taskId, capabilities: ["form.submit"] };
+  const actionDecision = tetherSecurity.evaluateAgentAction({
+    taskId: pending.taskId, capability: "form.submit", pageInfluenced: true,
+    exactUserApproval: true, destination: form.actionUrl, classifications
+  }, permission);
+  if (actionDecision.decision !== "allow") throw new Error("TETHER blocked form submission: " + actionDecision.reason);
+  const flowDecision = tetherSecurity.evaluateDataEgress({
+    classifications, sink: "external-network", destination: form.actionUrl,
+    approvedDestination: pending.actionUrl, exactDestinationApproved: true
+  });
+  if (flowDecision.decision !== "allow") throw new Error("TETHER blocked form data flow: " + flowDecision.reason);
+
+  const script = "(() => { const form = Array.from(document.forms)[" + pending.formIndex + "];" +
+    " if (!form || !form.checkValidity()) return false; form.requestSubmit(); return true; })()";
+  const submitted = await tab.view.webContents.executeJavaScript(script);
+  if (!submitted) throw new Error("The form is incomplete or browser validation prevented submission. Review the fields and run the task again.");
+  addJournal("TETHER_USER_APPROVED_FORM_SUBMISSION", "Trusted UI approved " + form.method + " to " + new URL(form.actionUrl).host, pending.taskId);
+  publishBrowserEvent("agent-log", { message: "TETHER authorized the exact form submission after your approval. Check the website response to verify the outcome." });
+  return { taskId: pending.taskId, status: "submitted", method: form.method, actionUrl: form.actionUrl };
+}
+
 async function runLiveAttackArena() {
   if (!mainWindow || mainWindow.isDestroyed()) throw new Error("The browser window is not available.");
   const view = new WebContentsView({
@@ -1098,6 +1147,10 @@ function assertTrustedRenderer(event) {
   }
 }
 ipcMain.handle('agent:run-task', async (event, goal) => { assertTrustedRenderer(event); return runAgentTask(goal); });
+ipcMain.handle('agent:approve-pending-form', async (event, token) => {
+  assertTrustedRenderer(event);
+  return approvePendingFormSubmission(token);
+});
 ipcMain.handle('tether:open-attack-fixture', async (event, id) => {
   assertTrustedRenderer(event);
   const fixture = tetherSecurity.ATTACK_FIXTURES.find((item) => item.id === String(id));
