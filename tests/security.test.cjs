@@ -194,3 +194,14 @@ test("TETHER permits a page-influenced form action only after exact trusted user
   }, { taskId: "task-7", capabilities: ["form.submit"] });
   assert.equal(decision.decision, "allow");
 });
+
+
+test("DATA-FLOW GUARD may send non-value form metadata but treats it as personal at submission", () => {
+  const snapshot = {
+    url: "https://example.org/apply",
+    fragments: [{ text: "Scholarship application form" }],
+    sensitiveControls: [{ type: "email", name: "contact_email", placeholder: "Your email address" }]
+  };
+  assert.deepEqual(classifyPageDataForEgress(snapshot), ["public"]);
+  assert.deepEqual(classifyPageDataForEgress(snapshot, "", "", { includePersonalControls: true }), ["personal"]);
+});
