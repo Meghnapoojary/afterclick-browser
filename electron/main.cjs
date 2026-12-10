@@ -674,7 +674,7 @@ function enforceUserApprovedCheckout(taskId, customerName) {
     addJournal("TETHER_CHECKOUT_DATA_FLOW_BLOCKED", flow.reasonCode, taskId);
     throw new Error("TETHER blocked the checkout data flow: " + flow.reason);
   }
-  addJournal("TETHER_USER_APPROVED_CHECKOUT", "Trusted UI approval granted for the controlled same-origin demo checkout for " + String(customerName || "").slice(0, 80), taskId);
+  addJournal("TETHER_USER_APPROVED_CHECKOUT", "Trusted UI approval granted for the controlled same-origin demo checkout.", taskId);
 }
 
 async function approveAndBook(taskId, providerId, paymentInfo) {
@@ -863,7 +863,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
   const permissions = { taskId, capabilities: ["page.read", "web.search", "page.navigate"], allowedUploadHosts: [] };
   const history = [];
   const trace = [];
-  addJournal("AI_TASK_STARTED", cleanGoal.slice(0, 180), taskId);
+  addJournal("AI_TASK_STARTED", "AI research task started.", taskId);
   publishBrowserEvent("agent-log", { message: "AFTERCLICK started a new bounded research task." });
 
   for (let stepNumber = 1; stepNumber <= 5; stepNumber += 1) {
