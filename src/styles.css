@@ -966,3 +966,6 @@ body, .app-shell { background: var(--bg); color: var(--text); }
 .agent-task-current { display:block; margin-top:7px; color:#858092; font-size:8px; overflow-wrap:anywhere; }
 
 .tether-arena-result .arena-evidence { display:block; margin-top:4px; padding:6px 7px; border-radius:6px; color:#8b5546; background:#fff8f4; line-height:1.45; overflow-wrap:anywhere; }
+
+.tether-arena-result .arena-open-page { flex:0 0 auto; align-self:center; padding:6px 7px; border:1px solid #d9d2e8; border-radius:7px; color:#6858a2; background:#fff; font-size:7px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.tether-arena-result .arena-open-page:hover { border-color:#a99be0; background:#f8f5ff; }
