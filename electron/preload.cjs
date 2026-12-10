@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('afterclick', {
   retryBooking: (taskId, providerId, paymentInfo) => ipcRenderer.invoke('agent:retry-booking', { taskId, providerId, paymentInfo }),
   summarizePage: () => ipcRenderer.invoke('agent:summarize-page'),
   scanActivePage: () => ipcRenderer.invoke('tether:scan-active-page'),
+  runAttackArena: () => ipcRenderer.invoke('tether:run-attack-arena'),
   askPage: (question) => ipcRenderer.invoke('agent:ask-page', question),
   openLedger: () => ipcRenderer.invoke('browser:open-ledger'),
   resetDemo: () => ipcRenderer.invoke('agent:reset-demo'),
