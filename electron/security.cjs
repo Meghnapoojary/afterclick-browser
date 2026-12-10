@@ -80,7 +80,7 @@ function evaluateAgentAction(action, permissions) {
   }
   return { decision: "allow", reasonCode: "CAPABILITY_GRANTED", reason: "Action is within the task's user-granted permissions." };
 }
-function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOrigin = "") {
+function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOrigin = "", options = {}) {
   const pageUrl = String(snapshot?.url || "");
   let parsed;
   try { parsed = new URL(pageUrl); } catch {}
@@ -89,23 +89,32 @@ function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOr
   const trustedLocalRoute = !!parsed && !!trustedLocalOrigin && parsed.origin === trustedLocalOrigin &&
     (pathname === "/" || pathname.startsWith("/search/") || pathname.startsWith("/demo/provider/"));
   const privateHost = /^(mail|drive|docs|bank|health|portal)\./.test(host) || (!isPublicHttpUrl(pageUrl) && !trustedLocalRoute);
-  const privatePath = /\/(account|profile|dashboard|settings|billing|checkout|inbox|messages|medical|health|bank|drive|my-account)(\/|$)/i.test(pathname);
+  const privatePath = /\/(account|profile|dashboard|settings|billing|checkout|inbox|messages|medical|health|bank|drive|my-account|login|signin|auth)(\/|$)/i.test(pathname);
   const controls = Array.isArray(snapshot?.sensitiveControls) ? snapshot.sensitiveControls : [];
-  const sensitiveControl = controls.some((control) => {
+  const hasProhibitedControl = controls.some((control) => {
     const type = String(control?.type || "").toLowerCase();
     const autocomplete = String(control?.autocomplete || "").toLowerCase();
     const name = String(control?.name || "").toLowerCase();
     const hint = (String(control?.placeholder || "") + " " + String(control?.label || "")).toLowerCase();
-    return ["password", "email", "tel", "file"].includes(type) ||
+    return ["password", "file"].includes(type) ||
       /^(cc-|current-password|new-password|one-time-code)/.test(autocomplete) ||
-      /(csrf|token|session|auth|secret|password|email|phone|mobile|ssn|credit.?card|address|full.?name|date.?of.?birth)/.test(name + " " + hint);
+      /(password|credit.?card|card.?number|cc.?number|cvv|cvc)/.test(name + " " + hint);
+  });
+  const hasPersonalControl = controls.some((control) => {
+    const type = String(control?.type || "").toLowerCase();
+    const autocomplete = String(control?.autocomplete || "").toLowerCase();
+    const name = String(control?.name || "").toLowerCase();
+    const hint = (String(control?.placeholder || "") + " " + String(control?.label || "")).toLowerCase();
+    return ["email", "tel"].includes(type) ||
+      /^(email|tel|street-address|postal-code|name|given-name|family-name)/.test(autocomplete) ||
+      /(csrf|token|session|auth|secret|email|phone|mobile|ssn|address|full.?name|date.?of.?birth)/.test(name + " " + hint);
   });
   const userText = String(additionalText || "");
   const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + userText;
   const secretPattern = /(?:api[_ -]?key|access[_ -]?token|password|client[_ -]?secret)\s*[:=]\s*[^\s<>"']{8,}|-----BEGIN (?:RSA )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/-]{16,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b|\bAIza[0-9A-Za-z_-]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b/i;
   const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(userText) || /(?=(?:\D*\d){10,15}\D*$)\+?\d[\d\s().-]{8,}\d/.test(userText);
   if (secretPattern.test(text)) return ["secret"];
-  if (privateHost || privatePath || sensitiveControl || personalGoalData) return ["personal"];
+  if (privateHost || privatePath || hasProhibitedControl || (options.includePersonalControls && hasPersonalControl) || personalGoalData) return ["personal"];
   return ["public"];
 }
 
