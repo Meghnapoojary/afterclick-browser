@@ -170,3 +170,19 @@ test("DATA-FLOW GUARD does not mistake ordinary dates for phone numbers", () => 
   }, "Find scholarship deadlines for 2026-12-10");
   assert.deepEqual(result, ["public"]);
 });
+
+
+test("DATA-FLOW GUARD permits the trusted AFTERCLICK start and search pages", () => {
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "http://127.0.0.1:43123/", fragments: [], sensitiveControls: []
+  }, "Find scholarship deadlines", "http://127.0.0.1:43123"), ["public"]);
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "http://127.0.0.1:43123/search/session-1", fragments: [], sensitiveControls: []
+  }, "Find scholarship deadlines", "http://127.0.0.1:43123"), ["public"]);
+});
+
+test("DATA-FLOW GUARD blocks untrusted localhost pages from external LLM context", () => {
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "http://127.0.0.1:3000/admin", fragments: [], sensitiveControls: []
+  }, "Summarize this page", "http://127.0.0.1:43123"), ["personal"]);
+});
