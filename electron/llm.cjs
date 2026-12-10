@@ -23,7 +23,8 @@ const AGENT_SYSTEM_PROMPT = [
 
 function getConfig() {
   const provider = String(process.env.AFTERCLICK_LLM_PROVIDER || "openai-compatible").toLowerCase();
-  const apiKey = process.env.AFTERCLICK_LLM_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || "";
+  const providerKey = provider === "gemini" ? process.env.GEMINI_API_KEY : process.env.OPENAI_API_KEY;
+  const apiKey = process.env.AFTERCLICK_LLM_API_KEY || providerKey || "";
   const model = process.env.AFTERCLICK_LLM_MODEL || (provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini");
   const baseUrl = process.env.AFTERCLICK_LLM_BASE_URL || "";
   return { provider, apiKey, model, baseUrl };
