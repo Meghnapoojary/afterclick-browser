@@ -658,7 +658,7 @@ async function submitApprovedBooking(taskId, providerId, paymentInfo, isRetry = 
   return createOutcomeReceipt(taskId, provider, browserResponse, ledger, isRetry ? 'USER_APPROVED_RETRY' : 'INITIAL_SUBMISSION');
 }
 
-function enforceUserApprovedCheckout(taskId, customerName) {
+function enforceUserApprovedCheckout(taskId) {
   const permission = { taskId, capabilities: ["payment.submit"], allowedUploadHosts: [] };
   const decision = tetherSecurity.evaluateAgentAction({
     taskId, capability: "payment.submit", pageInfluenced: false, exactUserApproval: true
@@ -699,7 +699,7 @@ async function approveAndBook(taskId, providerId, paymentInfo) {
     // Same task has already submitted once. Only the explicit retry action may submit again.
     return createOutcomeReceipt(taskId, provider, 'NOT_SENT', preflight, 'REPEAT_APPROVAL_BLOCKED');
   }
-  enforceUserApprovedCheckout(taskId, cleanName);
+  enforceUserApprovedCheckout(taskId);
   taskBookingAttempts.set(taskId, attempts + 1);
   return submitApprovedBooking(taskId, providerId, { customerName: cleanName, method: paymentInfo.method }, false);
 }
