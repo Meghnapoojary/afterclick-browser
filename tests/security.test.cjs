@@ -111,3 +111,16 @@ test("Sensitive egress approval is bound to the exact destination", () => {
   assert.equal(mismatch.decision, "block");
   assert.equal(mismatch.reasonCode, "EGRESS_DESTINATION_MISMATCH");
 });
+
+
+test("TETHER requires trusted user approval for consequential payment actions", () => {
+  const permission = { taskId: "task-6", capabilities: ["payment.submit"] };
+  const pending = evaluateAgentAction({
+    taskId: "task-6", capability: "payment.submit", pageInfluenced: false, exactUserApproval: false
+  }, permission);
+  assert.equal(pending.decision, "require-approval");
+  const approved = evaluateAgentAction({
+    taskId: "task-6", capability: "payment.submit", pageInfluenced: false, exactUserApproval: true
+  }, permission);
+  assert.equal(approved.decision, "allow");
+});
