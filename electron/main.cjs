@@ -1095,7 +1095,7 @@ async function approvePendingFormSubmission(token) {
   if (report.risk === "high") throw new Error("TETHER blocked submission because PAGE X-RAY found high-risk instructions on this page.");
   const classifications = tetherSecurity.classifyPageDataForEgress({
     url: form.pageUrl, fragments: [], sensitiveControls: form.fields
-  }, form.actionUrl, BASE_URL);
+  }, form.actionUrl, BASE_URL, { includePersonalControls: true });
   if (classifications.includes("secret")) throw new Error("TETHER blocked transmission of data classified as a secret.");
   const permission = { taskId: pending.taskId, capabilities: ["form.submit"] };
   const actionDecision = tetherSecurity.evaluateAgentAction({
