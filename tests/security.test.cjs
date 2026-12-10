@@ -254,3 +254,12 @@ test("Agent URL policy rejects reserved and mapped private IP literals", () => {
   ]) assert.equal(isPublicHttpUrl(destination), false, destination);
   assert.equal(isPublicHttpUrl("https://example.org/"), true);
 });
+
+test("DATA-FLOW GUARD treats common personal mail and account pages as private", () => {
+  for (const url of [
+    "https://mail.google.com/mail/u/0/",
+    "https://outlook.live.com/mail/0/",
+    "https://accounts.google.com/",
+    "https://calendar.google.com/calendar/u/0/"
+  ]) assert.deepEqual(classifyPageDataForEgress({ url, fragments: [], sensitiveControls: [] }), ["personal"], url);
+});
