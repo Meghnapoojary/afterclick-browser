@@ -96,7 +96,7 @@ TETHER is built into the existing AFTERCLICK browser. It does not replace the br
 
 Copy `.env.example` to `.env` to enable Gemini or an OpenAI-compatible provider. Keep `.env` private and never commit API keys. Without an API key, ordinary browsing, local PAGE X-RAY and the Attack Arena remain available.
 
-The AI agent supports public search, grounded public navigation and a limited public-form submission workflow. For supported forms, you fill the values yourself, review the exact destination and field list, and explicitly approve submission. Password, file-upload, payment, purchase, messaging and other unsupported actions remain manual. A submit event is not proof of success; verify the website response.
+The AI agent supports public search, grounded public navigation and a limited public-form submission workflow. For supported forms, you fill the values yourself, review the exact destination and field list, and explicitly approve submission. Forms carrying personal data must use POST. Password, file-upload, payment, purchase, messaging and other unsupported actions remain manual. A submit event is not proof of success; verify the website response.
 
 Run the security regression suite with `npm run test:security`.
 
