@@ -205,3 +205,12 @@ test("DATA-FLOW GUARD may send non-value form metadata but treats it as personal
   assert.deepEqual(classifyPageDataForEgress(snapshot), ["public"]);
   assert.deepEqual(classifyPageDataForEgress(snapshot, "", "", { includePersonalControls: true }), ["personal"]);
 });
+
+
+test("DATA-FLOW GUARD inspects form action metadata before sending it to the LLM", () => {
+  const result = classifyPageDataForEgress({
+    url: "https://example.org/apply", fragments: [], sensitiveControls: [],
+    forms: [{ index: 0, action: "https://example.org/submit?api_key=placeholder-secret-value", method: "POST", fields: [] }]
+  });
+  assert.deepEqual(result, ["secret"]);
+});
