@@ -123,6 +123,9 @@ export default function App() {
   const [isScanningPage, setIsScanningPage] = useState(false);
   const [arenaRunning, setArenaRunning] = useState(false);
   const [arenaResults, setArenaResults] = useState<Awaited<ReturnType<NonNullable<Window['afterclick']>['runAttackArena']>> | null>(null);
+  const [agentGoal, setAgentGoal] = useState('');
+  const [agentTask, setAgentTask] = useState<Awaited<ReturnType<NonNullable<Window['afterclick']>['runTask']>> | null>(null);
+  const [isRunningAgentTask, setIsRunningAgentTask] = useState(false);
   const [mascotBaseUrl, setMascotBaseUrl] = useState('');
   const [addressFocused, setAddressFocused] = useState(false);
   const browserSurfaceRef = useRef<HTMLDivElement>(null);
@@ -286,6 +289,24 @@ export default function App() {
     } catch (error) {
       addLog(error instanceof Error ? error.message : 'Attack Arena could not run.', 'warning');
     } finally { setArenaRunning(false); }
+  };
+
+  const runAutonomousTask = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    const goal = agentGoal.trim();
+    if (!window.afterclick || !goal || isRunningAgentTask) return;
+    setIsRunningAgentTask(true);
+    setAgentTask(null);
+    setRightTab('agent');
+    addLog('AFTERCLICK AI is planning a bounded browser task. TETHER checks every proposed search and navigation action.');
+    try {
+      const result = await window.afterclick.runTask(goal);
+      setAgentTask(result);
+      const tone = result.status === 'completed' ? 'success' : result.status === 'blocked' || result.status === 'approval_required' ? 'warning' : 'neutral';
+      addLog(result.status === 'completed' ? 'AFTERCLICK completed the research task.' : result.status === 'approval_required' ? 'AFTERCLICK paused for your review before a consequential action.' : result.status === 'blocked' ? 'TETHER blocked a proposed browser action.' : result.status === 'not_configured' ? 'Configure the LLM to enable autonomous task planning.' : 'AFTERCLICK reached its safe action limit.', tone);
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'AFTERCLICK could not complete this task.', 'warning');
+    } finally { setIsRunningAgentTask(false); }
   };
 
   const askCurrentPage = async (event?: FormEvent<HTMLFormElement>) => {
@@ -572,6 +593,20 @@ export default function App() {
             {receipt && receipt.status !== 'VERIFIED' && <div className={`inline-outcome ${receipt.status.toLowerCase()}`}><div className="inline-outcome-title">{receipt.status === 'NOT_BOOKED' ? 'NOT BOOKED' : receipt.status === 'UNCERTAIN' ? 'OUTCOME UNCERTAIN' : 'DUPLICATE DETECTED'}</div><p>{receipt.explanation}</p>{receipt.status === 'UNCERTAIN' && <button className="primary-action" onClick={checkBookingHistoryAgain} disabled={isReconciling}>{isReconciling ? 'Checking…' : 'Check booking history again'}</button>}{receipt.status === 'NOT_BOOKED' && <button className="primary-action" onClick={() => beginCheckout(true)}>Review a new approved attempt</button>}</div>}
 
             <div className="activity-block"><div className="panel-section-head"><span>AGENT TRACE</span><span>{logs.length} EVENTS</span></div><div className="activity-list">{logs.slice(0, 8).map((log, index) => <div className={`activity-item ${log.tone}`} key={log.id}><span className="activity-mark">{log.tone === 'success' ? <CheckCircle2 size={13} /> : log.tone === 'warning' ? <CircleAlert size={13} /> : <Activity size={13} />}</span><span>{log.text}</span><time>{index === 0 ? 'NOW' : ''}</time></div>)}</div></div>
+            <section className="agent-task-panel">
+              <div className="agent-task-heading"><div><span><Sparkles size={12}/> AFTERCLICK AI AGENT</span><b>Give it a task</b><small>Research and navigate with TETHER policy checks.</small></div></div>
+              <form className="agent-task-form" onSubmit={runAutonomousTask}>
+                <textarea value={agentGoal} onChange={(event)=>setAgentGoal(event.target.value)} rows={3} maxLength={2000} placeholder="Example: Find the eligibility criteria, application deadline and required documents for this scholarship…" aria-label="Task for AFTERCLICK AI"/>
+                <div><small>Can search and read public webpages. It pauses before purchases, uploads, messages or submissions.</small><button type="submit" disabled={!agentGoal.trim() || isRunningAgentTask}>{isRunningAgentTask ? <LoaderCircle size={13} className="spin"/> : <ArrowUpRight size={13}/>} {isRunningAgentTask ? 'Working…' : 'Run task'}</button></div>
+              </form>
+              {agentTask && <div className={\`agent-task-result status-\${agentTask.status}\`}>
+                <div className="agent-task-result-head"><b>{agentTask.status === 'completed' ? 'TASK COMPLETED' : agentTask.status === 'approval_required' ? 'REVIEW REQUIRED' : agentTask.status === 'blocked' ? 'ACTION BLOCKED BY TETHER' : agentTask.status === 'not_configured' ? 'AI NOT CONFIGURED' : 'TASK PAUSED'}</b><span>{agentTask.trace.length} STEPS</span></div>
+                <p>{agentTask.answer}</p>
+                {agentTask.pendingAction && <div className="agent-task-approval"><b>Manual review needed</b><span>{agentTask.pendingAction}</span><small>No form was submitted and no external action was taken.</small></div>}
+                {agentTask.trace.map((step)=><div className="agent-task-step" key={step.step}><span>{String(step.step).padStart(2,'0')}</span><div><b>{step.action.replace(/_/g,' ')}</b><small>{step.detail}</small></div><em>{step.decision}</em></div>)}
+                {agentTask.currentPage.url && <small className="agent-task-current">Current page: {agentTask.currentPage.title || agentTask.currentPage.url}</small>}
+              </div>}
+            </section>
             <section className="tether-panel">
               <div className="tether-panel-heading"><div><span className="tether-eyebrow"><ShieldCheck size={12}/> TETHER SECURITY</span><b>Page protection</b><small>Website content is data, never authority.</small></div><button className="tether-scan-button" onClick={scanCurrentPage} disabled={isScanningPage}>{isScanningPage ? <LoaderCircle size={13} className="spin"/> : <ShieldAlert size={13}/>} {isScanningPage ? 'Scanning…' : 'Scan page'}</button></div>
               <div className="tether-arena">
