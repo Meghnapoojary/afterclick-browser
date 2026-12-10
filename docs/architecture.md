@@ -32,11 +32,11 @@ Scans visible page text, hidden DOM text, metadata descriptions, ARIA labels, ti
 
 ### Capability Firewall
 
-Enforces task-scoped capabilities in the Electron main process. The current AI agent can search and navigate public pages only. A webpage cannot grant new capabilities. Agent navigation is restricted to public HTTP(S) destinations and must be grounded in a visible link or the user's original URL. The existing demo checkout and retry are separately gated by trusted renderer approval and a main-process payment policy check.
+Enforces task-scoped capabilities in the Electron main process. The current AI agent can search and navigate public pages. It can submit a supported public form only when the original user goal explicitly requests submission, the page is not high-risk, the form contains no password/file/payment fields, the destination is public HTTP(S), and the user approves the exact form in the trusted UI. A webpage cannot grant new capabilities. Agent navigation is restricted to public HTTP(S) destinations and must be grounded in a visible link or the user's original URL. The existing demo checkout and retry are separately gated by trusted renderer approval and a main-process payment policy check.
 
 ### DATA-FLOW GUARD
 
-Classifies private account routes, sensitive form-control metadata, contact details in the task text and exposed credential patterns before page context is sent to an external LLM. It also checks outbound search queries and navigation URLs for personal or secret data. Private or secret context is blocked by default. The egress policy also requires a sensitive transfer's destination to exactly match the destination approved by the user. The current agent has no upload, file, credential, cross-tab, arbitrary form-submit, purchase or messaging tools.
+Classifies private account routes, sensitive form-control metadata, contact details in the task text and exposed credential patterns before page context is sent to an external LLM. It also checks outbound search queries and navigation URLs for personal or secret data. Private or secret context is blocked by default. The egress policy also requires a sensitive transfer's destination to exactly match the destination approved by the user. The current agent has no upload, file, credential, cross-tab, arbitrary form-fill, purchase or messaging tools. It does not read field values; users fill supported forms themselves.
 
 ### Attack Arena
 
@@ -63,8 +63,8 @@ The appointment workflow remains a controlled local demonstration:
 
 ## Security and product limitations
 
-- The AI agent currently researches public websites. It does not click arbitrary controls, fill or submit arbitrary forms, upload/download files, purchase, send messages, access other tabs, inspect local files or read browser secrets.
-- Consequential website actions pause for manual user completion; the current approval pause is not an automated approval-and-execution workflow.
+- The AI agent currently researches public websites and can submit a narrowly supported public form after exact user approval. It does not click arbitrary controls, fill form values, submit password/file/payment forms, upload/download files, purchase, send messages, access other tabs, inspect local files or read browser secrets.
+- Consequential website actions pause for manual review. Supported public form submissions require the user to fill values manually and then approve the exact destination and field list; the page/form fingerprint is revalidated before submission.
 - DATA-FLOW GUARD protects the current LLM context boundary and policy-tested sensitive egress paths. It is not universal network-level data-loss prevention for every website request or manual user action.
 - PAGE X-RAY is heuristic and can miss attacks or produce false positives. Scanning does not stop website JavaScript or guarantee a site is safe.
 - Attack Arena is a regression harness, not an independent penetration test or security certification.
