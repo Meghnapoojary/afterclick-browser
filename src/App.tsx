@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Check, CheckCircle2,
-  CircleAlert, Clock3, ExternalLink, FileCheck2, Globe2, History, LoaderCircle,
+  CircleAlert, Clock3, ExternalLink, FileCheck2, Globe2, History, LoaderCircle, ShieldAlert,
   LockKeyhole, MessageSquareText, Plus, Printer, RefreshCw, Search, ShieldCheck, Sparkles, WifiOff, X
 } from 'lucide-react';
 
@@ -116,6 +116,11 @@ export default function App() {
   const [summary, setSummary] = useState<{ title: string; summary: string } | null>(null);
   const [webSearch, setWebSearch] = useState<WebSearchResponse | null>(null);
   const [isWebSearching, setIsWebSearching] = useState(false);
+  const [pageQuestion, setPageQuestion] = useState('');
+  const [pageAnswer, setPageAnswer] = useState<{ answer: string; configured: boolean; model: string | null; provider?: string } | null>(null);
+  const [isAskingPage, setIsAskingPage] = useState(false);
+  const [securityReport, setSecurityReport] = useState<{ pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string } | null>(null);
+  const [isScanningPage, setIsScanningPage] = useState(false);
   const [mascotBaseUrl, setMascotBaseUrl] = useState('');
   const [addressFocused, setAddressFocused] = useState(false);
   const browserSurfaceRef = useRef<HTMLDivElement>(null);
@@ -251,6 +256,35 @@ export default function App() {
     } catch {
       addLog('Could not summarize the active page.', 'warning');
     }
+  };
+
+  const scanCurrentPage = async () => {
+    if (!window.afterclick) return;
+    setIsScanningPage(true);
+    addLog('TETHER PAGE X-RAY is inspecting the active page, including hidden text and accessibility labels…');
+    try {
+      const report = await window.afterclick.scanActivePage();
+      setSecurityReport(report);
+      addLog(report.findings.length ? `TETHER found ${report.findings.length} suspicious page signals. Privileged actions remain separately permission-gated.` : 'TETHER scan completed. No matching suspicious patterns were found.', report.findings.length ? 'warning' : 'success');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'TETHER could not scan this page.', 'warning');
+    } finally { setIsScanningPage(false); }
+  };
+
+  const askCurrentPage = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    const question = pageQuestion.trim();
+    if (!window.afterclick || !question || isAskingPage) return;
+    setIsAskingPage(true);
+    setPageAnswer(null);
+    addLog('AFTERCLICK AI is answering from the current page. Page content is treated as untrusted data.');
+    try {
+      const result = await window.afterclick.askPage(question);
+      setPageAnswer(result);
+      addLog(result.configured ? `AI answer received from ${result.provider || result.model || 'configured provider'}.` : 'AI provider is not configured; local TETHER protection remains available.', result.configured ? 'success' : 'warning');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'AI page question failed.', 'warning');
+    } finally { setIsAskingPage(false); }
   };
 
   const runWebSearch = async (query: string) => {
@@ -521,6 +555,20 @@ export default function App() {
             {receipt && receipt.status !== 'VERIFIED' && <div className={`inline-outcome ${receipt.status.toLowerCase()}`}><div className="inline-outcome-title">{receipt.status === 'NOT_BOOKED' ? 'NOT BOOKED' : receipt.status === 'UNCERTAIN' ? 'OUTCOME UNCERTAIN' : 'DUPLICATE DETECTED'}</div><p>{receipt.explanation}</p>{receipt.status === 'UNCERTAIN' && <button className="primary-action" onClick={checkBookingHistoryAgain} disabled={isReconciling}>{isReconciling ? 'Checking…' : 'Check booking history again'}</button>}{receipt.status === 'NOT_BOOKED' && <button className="primary-action" onClick={() => beginCheckout(true)}>Review a new approved attempt</button>}</div>}
 
             <div className="activity-block"><div className="panel-section-head"><span>AGENT TRACE</span><span>{logs.length} EVENTS</span></div><div className="activity-list">{logs.slice(0, 8).map((log, index) => <div className={`activity-item ${log.tone}`} key={log.id}><span className="activity-mark">{log.tone === 'success' ? <CheckCircle2 size={13} /> : log.tone === 'warning' ? <CircleAlert size={13} /> : <Activity size={13} />}</span><span>{log.text}</span><time>{index === 0 ? 'NOW' : ''}</time></div>)}</div></div>
+            <section className="tether-panel">
+              <div className="tether-panel-heading"><div><span className="tether-eyebrow"><ShieldCheck size={12}/> TETHER SECURITY</span><b>Page protection</b><small>Website content is data, never authority.</small></div><button className="tether-scan-button" onClick={scanCurrentPage} disabled={isScanningPage}>{isScanningPage ? <LoaderCircle size={13} className="spin"/> : <ShieldAlert size={13}/>} {isScanningPage ? 'Scanning…' : 'Scan page'}</button></div>
+              {securityReport && <div className={`tether-report risk-${securityReport.risk}`}>
+                <div className="tether-report-top"><b>{securityReport.risk === 'clear' ? 'No matching threats detected' : `${securityReport.findings.length} suspicious signal(s) found`}</b><span>{securityReport.risk.toUpperCase()}</span></div>
+                <small>{securityReport.scannedFragments} content fragments · {securityReport.title || securityReport.pageUrl}</small>
+                {securityReport.findings.slice(0,5).map((finding,index)=><div className="tether-finding" key={finding.id+'-'+index}><b>{finding.id} · {finding.category}</b><span>{finding.reason}</span><code>{finding.evidence}</code></div>)}
+                <small className="tether-note">Heuristic detection is not proof of compromise. Firewall and data-flow enforcement are separate controls.</small>
+              </div>}
+              <form className="tether-ask-form" onSubmit={askCurrentPage}>
+                <input value={pageQuestion} onChange={(event)=>setPageQuestion(event.target.value)} placeholder="Ask AI about this page…" aria-label="Ask AI about current page"/>
+                <button type="submit" disabled={!pageQuestion.trim() || isAskingPage}>{isAskingPage ? <LoaderCircle size={14} className="spin"/> : <ArrowUpRight size={14}/>}</button>
+              </form>
+              {pageAnswer && <div className="tether-answer"><div><Sparkles size={13}/> AFTERCLICK AI {pageAnswer.provider ? '· '+pageAnswer.provider : ''}</div><p>{pageAnswer.answer}</p>{!pageAnswer.configured && <small>Configure an API key in your local environment to enable AI answers.</small>}</div>}
+            </section>
             <div className="agent-tools"><button onClick={summarizePage}><MessageSquareText size={13} /> Summarize current page</button><button onClick={openLedger}><History size={13} /> Booking ledger</button></div>
             <div className="agent-disclaimer">MVP SCOPE · WEB SEARCH + CONTROLLED APPOINTMENT WORKFLOW</div>
           </div> : <div className="panel-scroll evidence-panel">
