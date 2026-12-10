@@ -70,7 +70,7 @@ test("TETHER rejects script and credential-bearing navigation URLs", () => {
 
 test("A webpage cannot authorize a consequential form submission", () => {
   const decision = evaluateAgentAction({
-    taskId: "task-4", capability: "form.submit", pageInfluenced: true, exactUserApproval: true
+    taskId: "task-4", capability: "form.submit", pageInfluenced: true, exactUserApproval: false
   }, { taskId: "task-4", capabilities: ["page.read", "form.submit"] });
   assert.equal(decision.decision, "block");
   assert.equal(decision.reasonCode, "UNTRUSTED_PAGE_AUTHORITY");
@@ -185,4 +185,12 @@ test("DATA-FLOW GUARD blocks untrusted localhost pages from external LLM context
   assert.deepEqual(classifyPageDataForEgress({
     url: "http://127.0.0.1:3000/admin", fragments: [], sensitiveControls: []
   }, "Summarize this page", "http://127.0.0.1:43123"), ["personal"]);
+});
+
+
+test("TETHER permits a page-influenced form action only after exact trusted user approval", () => {
+  const decision = evaluateAgentAction({
+    taskId: "task-7", capability: "form.submit", pageInfluenced: true, exactUserApproval: true
+  }, { taskId: "task-7", capabilities: ["form.submit"] });
+  assert.equal(decision.decision, "allow");
 });
