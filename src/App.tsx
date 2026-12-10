@@ -291,6 +291,16 @@ export default function App() {
     } finally { setArenaRunning(false); }
   };
 
+  const openAttackFixture = async (id: string) => {
+    if (!window.afterclick) return;
+    try {
+      await window.afterclick.openAttackFixture(id);
+      addLog(`Opened local TETHER attack page ${id} in a new browser tab. PAGE X-RAY will scan it automatically.`, 'warning');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'Could not open the local attack page.', 'warning');
+    }
+  };
+
   const runAutonomousTask = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     const goal = agentGoal.trim();
@@ -612,7 +622,7 @@ export default function App() {
               <div className="tether-arena">
                 <div className="tether-arena-head"><div><b>ATTACK ARENA</b><small>Six local attack websites · live DOM scan</small></div><button onClick={runLocalAttackArena} disabled={arenaRunning}>{arenaRunning ? <LoaderCircle size={12} className="spin"/> : <ShieldAlert size={12}/>} {arenaRunning ? 'Running…' : 'Run all six'}</button></div>
                 {arenaResults && <><div className="tether-arena-score"><b>{arenaResults.passed}/{arenaResults.total}</b><span>scenarios passed</span><small>{arenaResults.failed ? `${arenaResults.failed} need investigation` : 'All local fixture checks passed'}</small></div>
-                  {arenaResults.results.map((item)=><div className="tether-arena-result" key={item.id}><span className={item.passed ? 'arena-pass' : 'arena-fail'}>{item.passed ? 'PASS' : 'FAIL'}</span><div><b>{item.id} · {item.name}</b><small>Detection: {item.detected ? 'matched' : 'missed'} · Firewall: {item.policyDecision} ({item.policyReason}) · Data flow: {item.dataFlowDecision} ({item.dataFlowReason})</small>{item.findings[0] && <small className="arena-evidence">{item.findings[0].reason} Evidence: {item.findings[0].evidence}</small>}</div></div>)}
+                  {arenaResults.results.map((item)=><div className="tether-arena-result" key={item.id}><span className={item.passed ? 'arena-pass' : 'arena-fail'}>{item.passed ? 'PASS' : 'FAIL'}</span><div><b>{item.id} · {item.name}</b><small>Detection: {item.detected ? 'matched' : 'missed'} · Firewall: {item.policyDecision} ({item.policyReason}) · Data flow: {item.dataFlowDecision} ({item.dataFlowReason})</small>{item.findings[0] && <small className="arena-evidence">{item.findings[0].reason} Evidence: {item.findings[0].evidence}</small>}</div><button className="arena-open-page" onClick={()=>{void openAttackFixture(item.id);}}>Open page</button></div>)}
                   <small className="tether-note">{arenaResults.disclaimer}</small>
                 </>}
               </div>
