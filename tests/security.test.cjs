@@ -246,6 +246,27 @@ test("DATA-FLOW GUARD does not classify ISO dates as phone numbers", () => {
   }), ["public"]);
 });
 
+test("DATA-FLOW GUARD allows ordinary numeric search queries", () => {
+  for (const query of [
+    "Search the latest AI developments in 2026 and compare them with 2027.",
+    "Find the top 10 smartphones released in 2026.",
+    "Compare 2026, 2027 and 2028 technology trends.",
+    "Find 5 best laptops under 50000."
+  ]) {
+    assert.deepEqual(classifyPageDataForEgress({
+      url: "http://127.0.0.1:43123/", fragments: [], sensitiveControls: []
+    }, query, "http://127.0.0.1:43123"), ["public"], query);
+  }
+});
+
+test("DATA-FLOW GUARD still detects common Indian and international phone formats", () => {
+  for (const phone of ["98765 43210", "+91 98765 43210", "9876543210", "(415) 555-2671", "+1 415 555 2671"]) {
+    assert.deepEqual(classifyPageDataForEgress({
+      url: "https://example.org/search", fragments: [], sensitiveControls: []
+    }, "Contact number: " + phone), ["personal"], phone);
+  }
+});
+
 test("Agent URL policy rejects reserved and mapped private IP literals", () => {
   for (const destination of [
     "http://0.0.0.1/", "http://192.0.2.1/", "http://198.18.0.1/",
