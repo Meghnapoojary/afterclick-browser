@@ -250,6 +250,7 @@ test("Agent URL policy rejects reserved and mapped private IP literals", () => {
   for (const destination of [
     "http://0.0.0.1/", "http://192.0.2.1/", "http://198.18.0.1/",
     "http://224.0.0.1/", "http://[::ffff:7f00:1]/", "http://[2001:db8::1]/",
+    "http://[ff02::1]/", "http://[fe80::1]/", "http://[fd12::1]/",
     "http://router.local/", "http://service.internal/"
   ]) assert.equal(isPublicHttpUrl(destination), false, destination);
   assert.equal(isPublicHttpUrl("https://example.org/"), true);
