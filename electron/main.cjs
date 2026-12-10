@@ -1013,6 +1013,14 @@ function assertTrustedRenderer(event) {
   }
 }
 ipcMain.handle('agent:run-task', async (event, goal) => { assertTrustedRenderer(event); return runAgentTask(goal); });
+ipcMain.handle('tether:open-attack-fixture', async (event, id) => {
+  assertTrustedRenderer(event);
+  const fixture = tetherSecurity.ATTACK_FIXTURES.find((item) => item.id === String(id));
+  if (!fixture) throw new Error('Unknown TETHER attack fixture.');
+  const tabId = await createTab(BASE_URL + '/attack/' + fixture.id);
+  addJournal('TETHER_ATTACK_FIXTURE_OPENED', fixture.id + ' · ' + fixture.name, null);
+  return tabId;
+});
 ipcMain.handle('tether:run-attack-arena', async (event) => {
   assertTrustedRenderer(event);
   const results = await runLiveAttackArena();
