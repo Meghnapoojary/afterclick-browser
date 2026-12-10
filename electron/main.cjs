@@ -462,6 +462,7 @@ function activateTab(id) {
   activeTabId = id;
   setActiveViewBounds();
   publishTabs();
+  scanTabForTether(id);
   return true;
 }
 
@@ -855,7 +856,7 @@ function scanTabForTether(tabId) {
   captureActivePageSnapshot(tabId).then((snapshot) => {
     const report = tetherSecurity.scanPage(snapshot);
     addJournal("TETHER_AUTOMATIC_PAGE_SCAN", report.findings.length + " findings · " + report.risk, null);
-    publishBrowserEvent("tether-scan", { tabId, report });
+    if (tabId === activeTabId) publishBrowserEvent("tether-scan", { tabId, report });
   }).catch(() => {});
 }
 
