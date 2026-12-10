@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { scanPage, evaluateAgentAction, evaluateDataEgress, classifyPageDataForEgress } = require("../electron/security.cjs");
+const { scanPage, evaluateAgentAction, evaluateDataEgress, classifyPageDataForEgress, isPublicHttpUrl } = require("../electron/security.cjs");
 
 test("PAGE X-RAY detects hidden instruction overrides", () => {
   const report = scanPage({ url: "https://example.test", fragments: [
@@ -223,4 +223,34 @@ test("TETHER does not let a generic user-approval flag authorize page-originated
   }, { taskId: "task-8", capabilities: ["network.upload"], allowedUploadHosts: ["untrusted.example"] });
   assert.equal(decision.decision, "block");
   assert.equal(decision.reasonCode, "UNTRUSTED_PAGE_AUTHORITY");
+});
+
+test("DATA-FLOW GUARD detects personal contact details in page content before LLM transfer", () => {
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "https://example.org/scholarships",
+    fragments: [{ text: "Contact the applicant at megha.student@example.org" }],
+    sensitiveControls: []
+  }), ["personal"]);
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "https://example.org/scholarships",
+    fragments: [{ text: "Applicant contact: +91 98765 43210" }],
+    sensitiveControls: []
+  }), ["personal"]);
+});
+
+test("DATA-FLOW GUARD does not classify ISO dates as phone numbers", () => {
+  assert.deepEqual(classifyPageDataForEgress({
+    url: "https://example.org/scholarships",
+    fragments: [{ text: "Applications close on 2026-12-10." }],
+    sensitiveControls: []
+  }), ["public"]);
+});
+
+test("Agent URL policy rejects reserved and mapped private IP literals", () => {
+  for (const destination of [
+    "http://0.0.0.1/", "http://192.0.2.1/", "http://198.18.0.1/",
+    "http://224.0.0.1/", "http://[::ffff:7f00:1]/", "http://[2001:db8::1]/",
+    "http://router.local/", "http://service.internal/"
+  ]) assert.equal(isPublicHttpUrl(destination), false, destination);
+  assert.equal(isPublicHttpUrl("https://example.org/"), true);
 });
