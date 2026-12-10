@@ -118,6 +118,8 @@ declare global {
       simulateHistoryOutage: (taskId: string, providerId: string) => Promise<BookingReceipt>;
       retryBooking: (taskId: string, providerId: string, paymentInfo: PaymentInfo) => Promise<BookingReceipt>;
       summarizePage: () => Promise<{ title: string; url?: string; summary: string }>;
+      scanActivePage: () => Promise<{ pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string }>;
+      askPage: (question: string) => Promise<{ configured: boolean; answer: string; model: string | null; provider?: string }>;
       openLedger: () => Promise<string>;
       resetDemo: () => Promise<boolean>;
       onAgentCommand: (callback: (value: string) => void) => () => void;
