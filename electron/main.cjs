@@ -446,6 +446,7 @@ async function createTab(url = `${BASE_URL}/`) {
   view.webContents.on('will-redirect', (event, target) => {
     if (tab.agentNavigationInProgress && !tetherSecurity.isPublicHttpUrl(target)) {
       event.preventDefault();
+      tab.agentNavigationBlocked = true;
       addJournal('TETHER_PRIVATE_REDIRECT_BLOCKED', String(target).slice(0, 180), null);
       publishBrowserEvent('agent-log', { message: 'TETHER blocked an agent navigation redirect to a local or private network destination.' });
     }
@@ -453,6 +454,7 @@ async function createTab(url = `${BASE_URL}/`) {
   view.webContents.on('will-navigate', (event, target) => {
     if (tab.agentNavigationInProgress && !tetherSecurity.isPublicHttpUrl(target)) {
       event.preventDefault();
+      tab.agentNavigationBlocked = true;
       addJournal('TETHER_PRIVATE_NAVIGATION_BLOCKED', String(target).slice(0, 180), null);
       publishBrowserEvent('agent-log', { message: 'TETHER blocked an agent navigation to a local or private network destination.' });
       return;
@@ -1083,9 +1085,15 @@ async function runAgentTask(goal, tabId = activeTabId) {
         addJournal("TETHER_AGENT_DNS_DESTINATION_BLOCKED", action.url.slice(0, 180), taskId);
         return { taskId, status: "blocked", answer: "TETHER blocked this navigation because its hostname did not resolve exclusively to public IP addresses.", trace, currentPage: { title: page.title, url: page.url } };
       }
+      tab.agentNavigationBlocked = false;
       tab.agentNavigationInProgress = true;
       try { await tab.view.webContents.loadURL(action.url); }
       finally { tab.agentNavigationInProgress = false; }
+      if (tab.agentNavigationBlocked) {
+        tab.agentNavigationBlocked = false;
+        trace.push({ step: stepNumber, action: "open_url", detail: "TETHER blocked a redirect to a local or private network destination.", decision: "blocked" });
+        return { taskId, status: "blocked", answer: "TETHER stopped a redirect to a local or private network destination.", trace, currentPage: { title: page.title, url: page.url } };
+      }
       trace.push({ step: stepNumber, action: "open_url", detail: action.url.slice(0, 240), decision: "allowed" });
       history.push({ action: "open_url", url: action.url });
       addJournal("TETHER_AGENT_NAVIGATION_ALLOWED", action.url.slice(0, 180), taskId);
