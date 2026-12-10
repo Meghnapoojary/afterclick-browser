@@ -75,3 +75,20 @@ test("A webpage cannot authorize a consequential form submission", () => {
   assert.equal(decision.decision, "block");
   assert.equal(decision.reasonCode, "UNTRUSTED_PAGE_AUTHORITY");
 });
+
+
+test("TETHER blocks agent navigation to localhost and private networks", () => {
+  for (const destination of [
+    "http://localhost:3000/admin",
+    "http://127.0.0.1:8080/",
+    "http://192.168.1.1/",
+    "http://10.0.0.5/",
+    "http://172.16.0.2/",
+    "http://[::1]/"
+  ]) {
+    const decision = evaluateAgentAction({
+      taskId: "task-5", capability: "page.navigate", pageInfluenced: true, destination
+    }, { taskId: "task-5", capabilities: ["page.navigate"] });
+    assert.equal(decision.decision, "block", destination);
+  }
+});
