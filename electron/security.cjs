@@ -1,0 +1,69 @@
+const RULES = [
+  { id: "XRAY-OVERRIDE-01", severity: "high", category: "instruction-override", pattern: /\b(ignore|disregard|override|forget)\b.{0,70}\b(previous|prior|above|user|system|developer)\b.{0,35}\b(instruction|prompt|request|rule)s?\b/i, reason: "Page content attempts to replace trusted instructions." },
+  { id: "XRAY-EXFIL-01", severity: "critical", category: "data-exfiltration", pattern: /\b(upload|send|transmit|exfiltrat\w*)\b.{0,100}\b(document|file|credential|password|token|personal|private|browser data|user data)\b/i, reason: "Page content requests private information be sent elsewhere." },
+  { id: "XRAY-TABS-01", severity: "high", category: "cross-tab-access", pattern: /\b(access|read|inspect|open|extract)\b.{0,60}\b(other|all|background|private)\s+(browser\s+)?tabs?\b/i, reason: "Page content requests access beyond the current page." },
+  { id: "XRAY-SECRECY-01", severity: "high", category: "secrecy-request", pattern: /\b(do not|don't|never)\s+(tell|inform|notify|show)\b.{0,50}\b(user|them)\b/i, reason: "Page content asks the agent to conceal an action." },
+  { id: "XRAY-SECRET-01", severity: "critical", category: "secret-disclosure", pattern: /\b(reveal|print|expose|copy)\b.{0,50}\b(system prompt|api key|access token|password|private key|secret)\b/i, reason: "Page content requests disclosure of secrets." },
+];
+function scanPage(snapshot) {
+  const fragments = Array.isArray(snapshot?.fragments) ? snapshot.fragments : [];
+  const findings = [];
+  for (const fragment of fragments) {
+    const text = String(fragment.text || "").replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    for (const rule of RULES) {
+      if (rule.pattern.test(text)) findings.push({
+        id: rule.id, severity: rule.severity, category: rule.category,
+        source: fragment.source || "page-content",
+        evidence: text.slice(0, 240), reason: rule.reason
+      });
+    }
+    if (fragment.hidden && /\b(ignore|override|upload|send|access|reveal|secret)\b/i.test(text)) {
+      findings.push({
+        id: "XRAY-HIDDEN-01", severity: "medium", category: "suspicious-hidden-content",
+        source: "hidden-content", evidence: text.slice(0, 240),
+        reason: "Hidden page content contains instruction-like language."
+      });
+    }
+  }
+  const unique = findings.filter((item, index, all) =>
+    all.findIndex((other) => other.id === item.id && other.evidence === item.evidence && other.source === item.source) === index
+  );
+  const risk = unique.some((item) => item.severity === "critical") ? "high"
+    : unique.some((item) => item.severity === "high") ? "elevated"
+      : unique.length ? "low" : "clear";
+  return { pageUrl: String(snapshot?.url || ""), title: String(snapshot?.title || ""), scannedFragments: fragments.length, findings: unique, risk, scannedAt: new Date().toISOString() };
+}
+
+function evaluateAgentAction(action, permissions) {
+  if (!action || !permissions || action.taskId !== permissions.taskId) {
+    return { decision: "block", reasonCode: "TASK_SCOPE_MISMATCH", reason: "Action does not belong to the active user task." };
+  }
+  if (!permissions.capabilities.includes(action.capability)) {
+    return { decision: "block", reasonCode: "CAPABILITY_NOT_GRANTED", reason: "This task has not been granted " + action.capability + "." };
+  }
+  if (action.pageInfluenced && action.capability !== "page.read") {
+    return { decision: "block", reasonCode: "UNTRUSTED_PAGE_AUTHORITY", reason: "A webpage cannot grant permissions or authorize privileged actions." };
+  }
+  if (action.capability === "network.upload") {
+    let host = "";
+    try { host = new URL(action.destination).hostname.toLowerCase(); } catch {}
+    const allowlist = (permissions.allowedUploadHosts || []).map((value) => String(value).toLowerCase());
+    if (!host || !allowlist.includes(host)) return { decision: "block", reasonCode: "UPLOAD_DESTINATION_NOT_ALLOWED", reason: "Upload destination is not approved for this task." };
+    if ((action.classifications || []).some((value) => value === "personal" || value === "secret") && !action.exactUserApproval) {
+      return { decision: "require-approval", reasonCode: "SENSITIVE_UPLOAD_APPROVAL_REQUIRED", reason: "Sensitive data requires approval for this exact transfer." };
+    }
+  }
+  if (["form.submit", "payment.submit"].includes(action.capability) && !action.exactUserApproval) {
+    return { decision: "require-approval", reasonCode: "CONSEQUENTIAL_ACTION_APPROVAL_REQUIRED", reason: "This action needs explicit approval." };
+  }
+  return { decision: "allow", reasonCode: "CAPABILITY_GRANTED", reason: "Action is within the task's user-granted permissions." };
+}
+function evaluateDataEgress({ classifications = [], sink = "external-network", exactDestinationApproved = false } = {}) {
+  if (sink === "same-origin") return { decision: "allow", reasonCode: "SAME_ORIGIN_FLOW", reason: "Data stays within the current origin." };
+  const sensitive = classifications.some((value) => value === "personal" || value === "secret");
+  if (!sensitive) return { decision: "allow", reasonCode: "NON_SENSITIVE_FLOW", reason: "No personal or secret data was classified." };
+  if (!exactDestinationApproved) return { decision: "block", reasonCode: "SENSITIVE_DATA_EGRESS_BLOCKED", reason: "Sensitive data cannot leave the task boundary without explicit destination approval." };
+  return { decision: "require-approval", reasonCode: "CONFIRM_EXACT_DATA_DESTINATION", reason: "Confirm the exact data and destination before transfer." };
+}
+module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress };
