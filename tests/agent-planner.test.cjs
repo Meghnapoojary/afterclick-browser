@@ -79,3 +79,26 @@ test.after(() => {
   }
   global.fetch = saved.fetch;
 });
+
+
+test("AI planner can only request a form approval with a valid zero-based form index", async () => {
+  configureMock({ action: "request_approval", operation: "form.submit", formIndex: 0, description: "Review and submit the application." });
+  const result = await planNextAction({
+    goal: "Submit this application after I review it",
+    page: { title: "Application", url: "https://example.org/apply", text: "Application form", forms: [{ index: 0, action: "https://example.org/submit", method: "POST", fields: [{ name: "full_name", type: "text" }] }] },
+    securityReport: { findings: [] },
+    history: []
+  });
+  assert.equal(result.action.operation, "form.submit");
+  assert.equal(result.action.formIndex, 0);
+});
+
+test("AI planner rejects a malformed form approval request", async () => {
+  configureMock({ action: "request_approval", operation: "form.submit", formIndex: -1, description: "Submit." });
+  await assert.rejects(() => planNextAction({
+    goal: "Submit this form",
+    page: { title: "Form", url: "https://example.org", text: "Form" },
+    securityReport: { findings: [] },
+    history: []
+  }), /invalid approval operation/i);
+});
