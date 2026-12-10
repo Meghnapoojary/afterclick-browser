@@ -42,8 +42,16 @@ function evaluateAgentAction(action, permissions) {
   if (!permissions.capabilities.includes(action.capability)) {
     return { decision: "block", reasonCode: "CAPABILITY_NOT_GRANTED", reason: "This task has not been granted " + action.capability + "." };
   }
-  if (action.pageInfluenced && action.capability !== "page.read") {
+  const nonPrivilegedPageCapabilities = ["page.read", "web.search", "page.navigate"];
+  if (action.pageInfluenced && !nonPrivilegedPageCapabilities.includes(action.capability)) {
     return { decision: "block", reasonCode: "UNTRUSTED_PAGE_AUTHORITY", reason: "A webpage cannot grant permissions or authorize privileged actions." };
+  }
+  if (action.capability === "page.navigate") {
+    let parsed;
+    try { parsed = new URL(action.destination); } catch {}
+    if (!parsed || !["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+      return { decision: "block", reasonCode: "NAVIGATION_URL_NOT_ALLOWED", reason: "Only public HTTP and HTTPS navigation is allowed." };
+    }
   }
   if (action.capability === "network.upload") {
     let host = "";
