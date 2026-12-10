@@ -33,9 +33,9 @@ The idea behind AFTERCLICK is simple:
 
 Traditional browser automation often treats a successful click or a returned response as proof that a task is complete. But a website can process an action and lose the confirmation response—or fail before processing it.
 
-AFTERCLICK's MVP demonstrates a safer pattern: record the intended outcome, execute only after approval, independently check the result, and avoid blindly repeating an action when its status is unknown.
+AFTERCLICK demonstrates a safer pattern: record the intended outcome, execute only after approval, independently check the result, and avoid blindly repeating an action when its status is unknown.
 
-## What you can try in this MVP
+## What you can try in this development preview
 
 | Experience | What currently works |
 | --- | --- |
