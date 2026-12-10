@@ -86,6 +86,7 @@ When the history source is unavailable or inconclusive, AFTERCLICK marks the out
 8. Open the receipt to review the patient name, provider, appointment date and time, clinic area, booking reference, simulated payment reference and verification evidence. Use **Print / Save PDF** for a printable acknowledgement.
 9. Start a fresh task and choose **Northstar** to test the request-dropped-before-commit path.
 10. Use **Test temporary history outage (demo)** to see the **UNCERTAIN** state and the safe, read-only recheck.
+11. Open the AFTERCLICK AI Agent panel, enter a public research task, and inspect its live activity trace and TETHER decisions. In the TETHER panel, run all six local Attack Arena websites and inspect the detection evidence, capability decision and data-flow decision.
 
 ## AFTERCLICK + TETHER
 
