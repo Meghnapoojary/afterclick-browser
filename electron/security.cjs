@@ -97,10 +97,12 @@ function classifyPageDataForEgress(snapshot, additionalText = "") {
       /^(cc-|current-password|new-password|one-time-code)/.test(autocomplete) ||
       /(csrf|token|session|auth|secret)/.test(name);
   });
-  const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + String(additionalText || "");
+  const userText = String(additionalText || "");
+  const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + userText;
   const secretPattern = /(?:api[_ -]?key|access[_ -]?token|password|client[_ -]?secret)\s*[:=]\s*[^\s<>"']{8,}|-----BEGIN (?:RSA )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/-]{16,}/i;
+  const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(userText) || /(?:\+?\d[\d\s().-]{8,}\d)/.test(userText);
   if (secretPattern.test(text)) return ["secret"];
-  if (privateHost || privatePath || sensitiveControl) return ["personal"];
+  if (privateHost || privatePath || sensitiveControl || personalGoalData) return ["personal"];
   return ["public"];
 }
 
