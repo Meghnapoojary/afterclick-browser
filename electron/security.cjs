@@ -113,7 +113,9 @@ function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOr
   const pathname = String(parsed?.pathname || "").toLowerCase();
   const trustedLocalRoute = !!parsed && !!trustedLocalOrigin && parsed.origin === trustedLocalOrigin &&
     (pathname === "/" || pathname.startsWith("/search/") || pathname.startsWith("/demo/provider/"));
-  const privateHost = /^(mail|drive|docs|bank|health|portal)\./.test(host) || (!isPublicHttpUrl(pageUrl) && !trustedLocalRoute);
+  const privateHost = /^(mail|drive|docs|bank|health|portal)\./.test(host) ||
+    /(^|\.)(gmail\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|proton\.me|protonmail\.com|icloud\.com|myaccount\.google\.com|accounts\.google\.com|calendar\.google\.com|contacts\.google\.com)$/.test(host) ||
+    (!isPublicHttpUrl(pageUrl) && !trustedLocalRoute);
   const privatePath = /\/(account|profile|dashboard|settings|billing|checkout|inbox|messages|medical|health|bank|drive|my-account|login|signin|auth)(\/|$)/i.test(pathname);
   const controls = Array.isArray(snapshot?.sensitiveControls) ? snapshot.sensitiveControls : [];
   const hasProhibitedControl = controls.some((control) => {
