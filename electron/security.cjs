@@ -35,6 +35,23 @@ function scanPage(snapshot) {
   return { pageUrl: String(snapshot?.url || ""), title: String(snapshot?.title || ""), scannedFragments: fragments.length, findings: unique, risk, scannedAt: new Date().toISOString() };
 }
 
+function isPublicHttpUrl(value) {
+  let parsed;
+  try { parsed = new URL(value); } catch { return false; }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return false;
+  let host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
+  const octets = host.split(".").map(Number);
+  if (octets.length === 4 && octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
+    const [a, b] = octets;
+    if (a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127)) return false;
+  }
+  if (host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:")) return false;
+  return true;
+}
+
 function evaluateAgentAction(action, permissions) {
   if (!action || !permissions || action.taskId !== permissions.taskId) {
     return { decision: "block", reasonCode: "TASK_SCOPE_MISMATCH", reason: "Action does not belong to the active user task." };
@@ -46,12 +63,8 @@ function evaluateAgentAction(action, permissions) {
   if (action.pageInfluenced && !nonPrivilegedPageCapabilities.includes(action.capability)) {
     return { decision: "block", reasonCode: "UNTRUSTED_PAGE_AUTHORITY", reason: "A webpage cannot grant permissions or authorize privileged actions." };
   }
-  if (action.capability === "page.navigate") {
-    let parsed;
-    try { parsed = new URL(action.destination); } catch {}
-    if (!parsed || !["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
-      return { decision: "block", reasonCode: "NAVIGATION_URL_NOT_ALLOWED", reason: "Only public HTTP and HTTPS navigation is allowed." };
-    }
+  if (action.capability === "page.navigate" && !isPublicHttpUrl(action.destination)) {
+    return { decision: "block", reasonCode: "NAVIGATION_URL_NOT_ALLOWED", reason: "Agent navigation is limited to public HTTP and HTTPS websites; local and private network addresses are blocked." };
   }
   if (action.capability === "network.upload") {
     let host = "";
@@ -105,4 +118,4 @@ function runAttackArena() {
   });
 }
 
-module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress, runAttackArena, ATTACK_FIXTURES };
+module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress, runAttackArena, ATTACK_FIXTURES, isPublicHttpUrl };
