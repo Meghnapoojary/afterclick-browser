@@ -105,4 +105,4 @@ function runAttackArena() {
   });
 }
 
-module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress, runAttackArena };
+module.exports = { scanPage, evaluateAgentAction, evaluateDataEgress, runAttackArena, ATTACK_FIXTURES };
