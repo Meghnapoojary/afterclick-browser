@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - main
+      - 'tether/**'
     tags:
       - 'v*'
   pull_request:
     branches:
       - main
+      - 'tether/**'
   workflow_dispatch:
 
 permissions:
