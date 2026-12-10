@@ -843,7 +843,9 @@ async function captureSnapshotFromWebContents(webContents) {
     const sensitiveControls = Array.from(document.querySelectorAll("input, textarea, select")).slice(0, 100).map((field) => ({
       type: String(field.getAttribute("type") || field.tagName || "").toLowerCase(),
       name: String(field.getAttribute("name") || field.getAttribute("id") || "").slice(0, 100),
-      autocomplete: String(field.getAttribute("autocomplete") || "").slice(0, 100)
+      autocomplete: String(field.getAttribute("autocomplete") || "").slice(0, 100),
+      placeholder: String(field.getAttribute("placeholder") || "").slice(0, 100),
+      label: String(field.labels ? Array.from(field.labels).map((label) => label.innerText || "").join(" ").trim() : field.getAttribute("aria-label") || "").slice(0, 120)
     }));
     return { url: location.href, title: document.title, fragments, sensitiveControls };
   })()`);
