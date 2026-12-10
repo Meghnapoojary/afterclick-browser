@@ -642,7 +642,7 @@ export default function App() {
                   <small>AFTERCLICK has not read or filled field values. Fill the form yourself in the browser, verify the destination and fields, then approve below. Password, file and payment forms are not supported.</small>
                   <button onClick={()=>{void approveAgentForm(agentTask.pendingForm!.token);}}>I reviewed this form — approve and submit</button>
                 </div>}
-                {agentTask.pendingAction && <div className="agent-task-approval"><b>Manual review needed</b><span>{agentTask.pendingAction}</span><small>No form was submitted and no external action was taken.</small></div>}
+                {agentTask.pendingAction && !agentTask.pendingForm && <div className="agent-task-approval"><b>Manual review needed</b><span>{agentTask.pendingAction}</span><small>No form was submitted and no external action was taken.</small></div>}
                 {agentTask.trace.map((step)=><div className="agent-task-step" key={step.step}><span>{String(step.step).padStart(2,'0')}</span><div><b>{step.action.replace(/_/g,' ')}</b><small>{step.detail}</small></div><em>{step.decision}</em></div>)}
                 {agentTask.currentPage.url && <small className="agent-task-current">Current page: {agentTask.currentPage.title || agentTask.currentPage.url}</small>}
               </div>}
