@@ -80,13 +80,15 @@ function evaluateAgentAction(action, permissions) {
   }
   return { decision: "allow", reasonCode: "CAPABILITY_GRANTED", reason: "Action is within the task's user-granted permissions." };
 }
-function classifyPageDataForEgress(snapshot, additionalText = "") {
+function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOrigin = "") {
   const pageUrl = String(snapshot?.url || "");
   let parsed;
   try { parsed = new URL(pageUrl); } catch {}
   const host = String(parsed?.hostname || "").toLowerCase();
   const pathname = String(parsed?.pathname || "").toLowerCase();
-  const privateHost = /^(mail|drive|docs|bank|health|portal)\./.test(host);
+  const trustedLocalRoute = !!parsed && !!trustedLocalOrigin && parsed.origin === trustedLocalOrigin &&
+    (pathname === "/" || pathname.startsWith("/search/") || pathname.startsWith("/demo/provider/"));
+  const privateHost = /^(mail|drive|docs|bank|health|portal)\./.test(host) || (!isPublicHttpUrl(pageUrl) && !trustedLocalRoute);
   const privatePath = /\/(account|profile|dashboard|settings|billing|checkout|inbox|messages|medical|health|bank|drive|my-account)(\/|$)/i.test(pathname);
   const controls = Array.isArray(snapshot?.sensitiveControls) ? snapshot.sensitiveControls : [];
   const sensitiveControl = controls.some((control) => {
