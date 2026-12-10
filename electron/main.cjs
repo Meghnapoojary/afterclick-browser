@@ -519,7 +519,11 @@ async function createTab(url = `${BASE_URL}/`) {
       let targetOrigin = '';
       let approvedOrigin = '';
       try { targetOrigin = new URL(target).origin; approvedOrigin = new URL(tab.agentApprovedFormDestination).origin; } catch {}
-      if (targetOrigin === approvedOrigin) tab.agentApprovedFormDestination = null;
+      if (targetOrigin === approvedOrigin) {
+        tab.agentApprovedFormDestination = null;
+        tab.agentNavigationInProgress = false;
+        agentNavigationContents.delete(tab.view.webContents.id);
+      }
     }
     publishTabs();
   });
@@ -1221,15 +1225,22 @@ async function approvePendingFormSubmission(token) {
   const script = "(() => { const form = Array.from(document.forms)[" + pending.formIndex + "];" +
     " if (!form || !form.checkValidity()) return false; form.requestSubmit(); return true; })()";
   tab.agentApprovedFormDestination = form.actionUrl;
-  const formNavigationTimeout = setTimeout(() => {
+  tab.agentNavigationBlocked = false;
+  tab.agentNavigationInProgress = true;
+  agentNavigationContents.add(tab.view.webContents.id);
+  const clearFormApproval = () => {
     if (tab.agentApprovedFormDestination === form.actionUrl) tab.agentApprovedFormDestination = null;
-  }, 15000);
+    tab.agentNavigationInProgress = false;
+    agentNavigationContents.delete(tab.view.webContents.id);
+  };
+  const formNavigationTimeout = setTimeout(clearFormApproval, 15000);
   formNavigationTimeout.unref?.();
   let submitted = false;
   try { submitted = await tab.view.webContents.executeJavaScript(script); }
-  catch (error) { tab.agentApprovedFormDestination = null; throw error; }
+  catch (error) { clearTimeout(formNavigationTimeout); clearFormApproval(); throw error; }
   if (!submitted) {
-    tab.agentApprovedFormDestination = null;
+    clearTimeout(formNavigationTimeout);
+    clearFormApproval();
     throw new Error("The form is incomplete or browser validation prevented submission. Review the fields and run the task again.");
   }
   addJournal("TETHER_USER_APPROVED_FORM_SUBMISSION", "Trusted UI approved " + form.method + " to " + new URL(form.actionUrl).host, pending.taskId);
