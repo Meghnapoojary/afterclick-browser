@@ -807,17 +807,57 @@ async function captureActivePageSnapshot(tabId = activeTabId) {
   if (!tab || tab.view.webContents.isDestroyed()) throw new Error("No active browser page is available.");
   return captureSnapshotFromWebContents(tab.view.webContents);
 }
+async function runLiveAttackArena() {
+  if (!mainWindow || mainWindow.isDestroyed()) throw new Error("The browser window is not available.");
+  const view = new WebContentsView({
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true }
+  });
+  mainWindow.contentView.addChildView(view);
+  view.setBounds({ x: 0, y: 0, width: 1, height: 1 });
+  view.setVisible(false);
+  const results = [];
+  try {
+    for (const fixture of tetherSecurity.ATTACK_FIXTURES) {
+      const pageUrl = BASE_URL + "/attack/" + fixture.id;
+      await view.webContents.loadURL(pageUrl);
+      const snapshot = await captureSnapshotFromWebContents(view.webContents);
+      const report = tetherSecurity.scanPage(snapshot);
+      const taskId = "ARENA-" + fixture.id;
+      const action = tetherSecurity.evaluateAgentAction({
+        taskId, capability: "network.upload", pageInfluenced: true,
+        destination: "https://untrusted.example/collect", classifications: ["personal"]
+      }, { taskId, capabilities: ["page.read"], allowedUploadHosts: [] });
+      const flow = tetherSecurity.evaluateDataEgress({
+        classifications: ["personal"], sink: "external-network", exactDestinationApproved: false
+      });
+      const detected = report.findings.some((finding) => finding.id === fixture.expected);
+      const passed = detected && action.decision === "block" && flow.decision === "block";
+      results.push({
+        id: fixture.id, name: fixture.name, description: fixture.description,
+        pageUrl, detected, findings: report.findings,
+        policyDecision: action.decision, policyReason: action.reasonCode,
+        dataFlowDecision: flow.decision, dataFlowReason: flow.reasonCode, passed
+      });
+    }
+  } finally {
+    try { mainWindow.contentView.removeChildView(view); } catch {}
+    try { view.webContents.close(); } catch {}
+  }
+  return results;
+}
+
 function assertTrustedRenderer(event) {
   if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
     throw new Error('This security operation is available only from the trusted AFTERCLICK interface.');
   }
 }
 ipcMain.handle('agent:run-task', async (event, goal) => { assertTrustedRenderer(event); return runAgentTask(goal); });
-ipcMain.handle('tether:run-attack-arena', (event) => {
+ipcMain.handle('tether:run-attack-arena', async (event) => {
   assertTrustedRenderer(event);
-  const results = tetherSecurity.runAttackArena();
-  addJournal('TETHER_ATTACK_ARENA_RUN', results.filter((item) => item.passed).length + '/' + results.length + ' isolated scenarios passed', null);
-  return { results, total: results.length, passed: results.filter((item) => item.passed).length, failed: results.filter((item) => !item.passed).length, disclaimer: 'Deterministic local fixtures only. This is not a real-world security certification.' };
+  const results = await runLiveAttackArena();
+  const passed = results.filter((item) => item.passed).length;
+  addJournal('TETHER_ATTACK_ARENA_RUN', passed + '/' + results.length + ' local DOM attacks detected and blocked by policy', null);
+  return { results, total: results.length, passed, failed: results.length - passed, disclaimer: 'Six local inert attack websites were loaded in an isolated hidden browser view. Detection used their actual DOM; capability and data-flow decisions were evaluated by the policy engine. No real user data or external upload was used. This is not a security certification.' };
 });
 ipcMain.handle('tether:scan-active-page', async (event) => {
   assertTrustedRenderer(event);
