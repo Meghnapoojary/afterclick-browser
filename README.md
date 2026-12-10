@@ -43,9 +43,11 @@ AFTERCLICK's MVP demonstrates a safer pattern: record the intended outcome, exec
 | **One command bar** | The home-page command field and browser omnibox use the same command dispatcher |
 | **AFTERCLICK Search** | Branded search results with source links and snippets |
 | **Page understanding** | Extracts visible page text and creates a short extractive summary |
-| **AFTERCLICK AI** | Gemini / OpenAI-compatible page Q&A plus a bounded multi-step research agent |\n| **AI task agent** | Plans and executes public web searches and public-page navigation, with a visible step trace and TETHER policy check before each action |
-| **TETHER PAGE X-RAY** | Automatically scans loaded pages and manually re-scans visible/hidden text, ARIA labels, titles and alt text |
-| **TETHER Attack Arena** | Loads six local inert attack websites in an isolated browser view, scans their actual DOM and evaluates capability/data-flow policy decisions |
+| **AFTERCLICK AI** | Gemini / OpenAI-compatible page Q&A plus a bounded multi-step research agent |
+| **AI task agent** | Public web search, grounded navigation and supported form submission after manual field entry and exact user approval |
+| **TETHER DATA-FLOW GUARD** | Blocks private page/task context and sensitive outbound search/navigation data from external transmission |
+| **TETHER PAGE X-RAY** | Automatically scans loaded pages and manually re-scans visible/hidden text, meta descriptions, ARIA labels, titles, alt text and placeholders |
+| **TETHER Attack Arena** | Loads six local inert attack websites in an isolated browser view, scans their actual DOM and evaluates capability/data-flow policy decisions; judges can open each fixture |
 | **Appointment research** | Opens three controlled provider pages and compares fees, time slots, ratings and areas |
 | **Goal Contract** | Captures the supported task's intended outcome, constraints and expected postconditions |
 | **Human approval** | Requires provider selection, patient name and explicit demo-checkout approval before booking |
