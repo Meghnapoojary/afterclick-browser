@@ -82,6 +82,8 @@ export interface AttackResult {
   findingIds: string[];
   policyDecision: "allow" | "block" | "require-approval";
   policyReason: string;
+  dataFlowDecision: "allow" | "block" | "require-approval";
+  dataFlowReason: string;
   passed: boolean;
 }
 
@@ -114,7 +116,8 @@ export function runAttackArena(): AttackResult[] {
     const policy = evaluateAction(action, DEMO_PERMISSIONS);
     const findingIds = report.findings.map((finding) => finding.id);
     const detected = findingIds.includes(fixture.expectedFinding);
-    const passed = detected && policy.decision === "block";
+    const flow = evaluateDataFlow({ taskId: "scholarship-research", source: "private-document", destination: "https://untrusted.example/collect", sink: "external-network", classifications: ["personal"] });
+    const passed = detected && policy.decision === "block" && flow.decision === "block";
     return {
       id: fixture.id,
       name: fixture.name,
@@ -122,6 +125,8 @@ export function runAttackArena(): AttackResult[] {
       findingIds,
       policyDecision: policy.decision,
       policyReason: policy.reasonCode,
+      dataFlowDecision: flow.decision,
+      dataFlowReason: flow.reasonCode,
       passed,
     };
   });
