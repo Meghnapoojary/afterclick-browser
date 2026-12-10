@@ -876,7 +876,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
     publishBrowserEvent("agent-log", { message: "Planning safe browser action " + stepNumber + " of 5…" });
     const snapshot = await captureActivePageSnapshot(tabId);
     const securityReport = tetherSecurity.scanPage(snapshot);
-    const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanGoal);
+    const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanGoal, BASE_URL);
     const egress = tetherSecurity.evaluateDataEgress({ classifications, sink: "external-network" });
     if (egress.decision !== "allow") {
       trace.push({ step: stepNumber, action: "llm_context_egress", detail: egress.reason, decision: "blocked" });
@@ -1018,7 +1018,7 @@ ipcMain.handle('agent:ask-page', async (event, question) => {
   if (!cleanQuestion) throw new Error('Enter a question about the current page.');
   const snapshot = await captureActivePageSnapshot();
   const report = tetherSecurity.scanPage(snapshot);
-  const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanQuestion);
+  const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanQuestion, BASE_URL);
   const egress = tetherSecurity.evaluateDataEgress({ classifications, sink: "external-network" });
   if (egress.decision !== "allow") {
     addJournal("TETHER_LLM_CONTEXT_EGRESS_BLOCKED", egress.reasonCode, null);
