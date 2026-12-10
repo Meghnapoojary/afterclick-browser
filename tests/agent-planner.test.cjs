@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { planNextAction } = require("../electron/llm.cjs");
+const { planNextAction, getConfig } = require("../electron/llm.cjs");
 
 const saved = {
   provider: process.env.AFTERCLICK_LLM_PROVIDER,
@@ -101,4 +101,14 @@ test("AI planner rejects a malformed form approval request", async () => {
     securityReport: { findings: [] },
     history: []
   }), /invalid approval operation/i);
+});
+
+test("LLM provider uses only its matching provider-specific fallback key", () => {
+  delete process.env.AFTERCLICK_LLM_API_KEY;
+  process.env.AFTERCLICK_LLM_PROVIDER = "gemini";
+  process.env.GEMINI_API_KEY = "gemini-test-key";
+  process.env.OPENAI_API_KEY = "openai-test-key";
+  assert.equal(getConfig().apiKey, "gemini-test-key");
+  process.env.AFTERCLICK_LLM_PROVIDER = "openai-compatible";
+  assert.equal(getConfig().apiKey, "openai-test-key");
 });
