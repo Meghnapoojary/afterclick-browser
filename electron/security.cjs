@@ -95,9 +95,10 @@ function classifyPageDataForEgress(snapshot, additionalText = "", trustedLocalOr
     const type = String(control?.type || "").toLowerCase();
     const autocomplete = String(control?.autocomplete || "").toLowerCase();
     const name = String(control?.name || "").toLowerCase();
+    const hint = (String(control?.placeholder || "") + " " + String(control?.label || "")).toLowerCase();
     return ["password", "email", "tel", "file"].includes(type) ||
       /^(cc-|current-password|new-password|one-time-code)/.test(autocomplete) ||
-      /(csrf|token|session|auth|secret|password|email|phone|mobile|ssn|credit.?card)/.test(name);
+      /(csrf|token|session|auth|secret|password|email|phone|mobile|ssn|credit.?card|address|full.?name|date.?of.?birth)/.test(name + " " + hint);
   });
   const userText = String(additionalText || "");
   const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + userText;
