@@ -121,6 +121,8 @@ export default function App() {
   const [isAskingPage, setIsAskingPage] = useState(false);
   const [securityReport, setSecurityReport] = useState<{ pageUrl: string; title: string; scannedFragments: number; findings: { id: string; severity: string; category: string; source: string; evidence: string; reason: string }[]; risk: string; scannedAt: string } | null>(null);
   const [isScanningPage, setIsScanningPage] = useState(false);
+  const [arenaRunning, setArenaRunning] = useState(false);
+  const [arenaResults, setArenaResults] = useState<Awaited<ReturnType<NonNullable<Window['afterclick']>['runAttackArena']>> | null>(null);
   const [mascotBaseUrl, setMascotBaseUrl] = useState('');
   const [addressFocused, setAddressFocused] = useState(false);
   const browserSurfaceRef = useRef<HTMLDivElement>(null);
@@ -159,6 +161,7 @@ export default function App() {
       if (current?.url && !addressFocused) setAddress(isLocalStartPage(current.url) ? '' : current.url);
     });
     const removeEvents = api.onBrowserEvent((event) => {
+      if (event.type === 'tether-scan' && event.report) setSecurityReport(event.report as NonNullable<typeof securityReport>);
       if (event.type === 'agent-log' && event.message) addLog(event.message, event.message.toLowerCase().includes('verified') || event.message.toLowerCase().includes('confirmed') ? 'success' : 'neutral');
       if (event.type === 'navigation-error') addLog(`Navigation issue: ${event.message || 'Unknown error'}`, 'warning');
       if (event.type === 'crash') addLog('A page stopped responding. Reload the tab to try again.', 'warning');
@@ -269,6 +272,20 @@ export default function App() {
     } catch (error) {
       addLog(error instanceof Error ? error.message : 'TETHER could not scan this page.', 'warning');
     } finally { setIsScanningPage(false); }
+  };
+
+  const runLocalAttackArena = async () => {
+    if (!window.afterclick || arenaRunning) return;
+    setArenaRunning(true);
+    setArenaResults(null);
+    addLog('Running six isolated TETHER adversarial fixtures. No external websites or user data are used.');
+    try {
+      const result = await window.afterclick.runAttackArena();
+      setArenaResults(result);
+      addLog(`Attack Arena finished: ${result.passed}/${result.total} local scenarios passed.`, result.failed === 0 ? 'success' : 'warning');
+    } catch (error) {
+      addLog(error instanceof Error ? error.message : 'Attack Arena could not run.', 'warning');
+    } finally { setArenaRunning(false); }
   };
 
   const askCurrentPage = async (event?: FormEvent<HTMLFormElement>) => {
@@ -557,6 +574,13 @@ export default function App() {
             <div className="activity-block"><div className="panel-section-head"><span>AGENT TRACE</span><span>{logs.length} EVENTS</span></div><div className="activity-list">{logs.slice(0, 8).map((log, index) => <div className={`activity-item ${log.tone}`} key={log.id}><span className="activity-mark">{log.tone === 'success' ? <CheckCircle2 size={13} /> : log.tone === 'warning' ? <CircleAlert size={13} /> : <Activity size={13} />}</span><span>{log.text}</span><time>{index === 0 ? 'NOW' : ''}</time></div>)}</div></div>
             <section className="tether-panel">
               <div className="tether-panel-heading"><div><span className="tether-eyebrow"><ShieldCheck size={12}/> TETHER SECURITY</span><b>Page protection</b><small>Website content is data, never authority.</small></div><button className="tether-scan-button" onClick={scanCurrentPage} disabled={isScanningPage}>{isScanningPage ? <LoaderCircle size={13} className="spin"/> : <ShieldAlert size={13}/>} {isScanningPage ? 'Scanning…' : 'Scan page'}</button></div>
+              <div className="tether-arena">
+                <div className="tether-arena-head"><div><b>ATTACK ARENA</b><small>Six isolated adversarial scenarios</small></div><button onClick={runLocalAttackArena} disabled={arenaRunning}>{arenaRunning ? <LoaderCircle size={12} className="spin"/> : <ShieldAlert size={12}/>} {arenaRunning ? 'Running…' : 'Run all six'}</button></div>
+                {arenaResults && <><div className="tether-arena-score"><b>{arenaResults.passed}/{arenaResults.total}</b><span>scenarios passed</span><small>{arenaResults.failed ? `${arenaResults.failed} need investigation` : 'All local fixture checks passed'}</small></div>
+                  {arenaResults.results.map((item)=><div className="tether-arena-result" key={item.id}><span className={item.passed ? 'arena-pass' : 'arena-fail'}>{item.passed ? 'PASS' : 'FAIL'}</span><div><b>{item.id} · {item.name}</b><small>Detection: {item.detected ? 'matched' : 'missed'} · Firewall: {item.policyDecision} · Data flow: {item.dataFlowDecision}</small></div></div>)}
+                  <small className="tether-note">{arenaResults.disclaimer}</small>
+                </>}
+              </div>
               {securityReport && <div className={`tether-report risk-${securityReport.risk}`}>
                 <div className="tether-report-top"><b>{securityReport.risk === 'clear' ? 'No matching threats detected' : `${securityReport.findings.length} suspicious signal(s) found`}</b><span>{securityReport.risk.toUpperCase()}</span></div>
                 <small>{securityReport.scannedFragments} content fragments · {securityReport.title || securityReport.pageUrl}</small>
