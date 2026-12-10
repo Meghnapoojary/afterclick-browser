@@ -930,10 +930,62 @@ async function runAgentTask(goal, tabId = activeTabId) {
       return { taskId, status: "completed", answer: action.answer, trace, currentPage: { title: page.title, url: page.url } };
     }
     if (action.action === "request_approval") {
-      trace.push({ step: stepNumber, action: "request_approval", detail: String(action.description).slice(0, 400), decision: "approval-required" });
-      addJournal("AI_TASK_PAUSED_FOR_APPROVAL", String(action.description).slice(0, 180), taskId);
+      let pendingForm = null;
+      let pendingAction = action.description;
+      if (action.operation === "form.submit") {
+        const userRequestedSubmit = /\b(submit|apply|register|sign up|send application|place order|confirm booking)\b/i.test(cleanGoal);
+        if (!userRequestedSubmit) {
+          pendingAction = "The AI suggested a form submission, but your original request did not explicitly ask AFTERCLICK to submit. No submission control is available.";
+        } else if (securityReport.risk === "high") {
+          pendingAction = "PAGE X-RAY found high-risk instructions on this page. TETHER will not offer form submission on a high-risk page.";
+        } else {
+          try {
+            const form = await inspectFormForApproval(tabId, action.formIndex);
+            const safeForm = ["GET", "POST"].includes(form.method) && form.target === "_self" &&
+              !form.enctype.includes("multipart") && tetherSecurity.isPublicHttpUrl(form.actionUrl);
+            if (form.prohibitedFields.length) {
+              pendingAction = "This form contains password, file-upload or payment/credential fields. TETHER will not submit it; complete it manually if you trust the site.";
+            } else if (!safeForm) {
+              pendingAction = "This form uses an unsupported method, target, upload encoding or non-public destination. TETHER will not submit it.";
+            } else {
+              const formClassifications = tetherSecurity.classifyPageDataForEgress({
+                url: form.pageUrl, fragments: [], sensitiveControls: form.fields
+              }, form.actionUrl, BASE_URL);
+              if (formClassifications.includes("secret")) {
+                pendingAction = "The form destination or metadata appears to contain a secret. TETHER will not transmit it.";
+              } else {
+                const token = crypto.randomUUID();
+                for (const [key, value] of pendingFormApprovals.entries()) {
+                  if (Date.now() - value.createdAt > 5 * 60 * 1000) pendingFormApprovals.delete(key);
+                }
+                pendingFormApprovals.set(token, {
+                  taskId, tabId, formIndex: action.formIndex, pageUrl: form.pageUrl,
+                  actionUrl: form.actionUrl, method: form.method, target: form.target,
+                  enctype: form.enctype, fingerprint: form.fingerprint, createdAt: Date.now()
+                });
+                pendingForm = {
+                  token, formIndex: action.formIndex, actionUrl: form.actionUrl,
+                  actionHost: new URL(form.actionUrl).host, method: form.method,
+                  fields: form.fields.map(({ name, type, label, required, hidden, disabled }) => ({ name, type, label, required, hidden, disabled }))
+                };
+                pendingAction = "Review the exact form destination and field list. Fill the form in the browser, then explicitly approve submission.";
+              }
+            }
+          } catch (error) {
+            pendingAction = "TETHER could not safely inspect this form: " + String(error.message || error).slice(0, 240);
+          }
+        }
+      }
+      trace.push({ step: stepNumber, action: "request_approval", detail: String(pendingAction).slice(0, 400), decision: "approval-required" });
+      addJournal("AI_TASK_PAUSED_FOR_APPROVAL", "Consequential action paused for trusted UI review.", taskId);
       publishBrowserEvent("agent-log", { message: "AFTERCLICK paused for manual review before a consequential action." });
-      return { taskId, status: "approval_required", answer: "AFTERCLICK paused before a consequential action. Review the request and complete it yourself in the website; AFTERCLICK has not submitted or changed anything.", pendingAction: action.description, trace, currentPage: { title: page.title, url: page.url } };
+      return {
+        taskId, status: "approval_required",
+        answer: pendingForm
+          ? "AFTERCLICK has inspected the form without reading its values. Review the destination and field names below, fill the fields yourself in the browser, then approve the exact submission if you trust the site."
+          : "AFTERCLICK paused before a consequential action. No form was submitted and no external action was taken.",
+        pendingAction, pendingForm, trace, currentPage: { title: page.title, url: page.url }
+      };
     }
     if (action.action === "search_web" || action.action === "open_url") {
       const outgoingText = action.action === "search_web" ? action.query : action.url;
