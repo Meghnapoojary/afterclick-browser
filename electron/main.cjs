@@ -864,8 +864,10 @@ async function runAgentTask(goal, tabId = activeTabId) {
   const history = [];
   const trace = [];
   addJournal("AI_TASK_STARTED", cleanGoal.slice(0, 180), taskId);
+  publishBrowserEvent("agent-log", { message: "AFTERCLICK started a new bounded research task." });
 
   for (let stepNumber = 1; stepNumber <= 5; stepNumber += 1) {
+    publishBrowserEvent("agent-log", { message: "Planning safe browser action " + stepNumber + " of 5…" });
     const snapshot = await captureActivePageSnapshot(tabId);
     const securityReport = tetherSecurity.scanPage(snapshot);
     const classifications = tetherSecurity.classifyPageDataForEgress(snapshot, cleanGoal);
@@ -873,6 +875,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
     if (egress.decision !== "allow") {
       trace.push({ step: stepNumber, action: "llm_context_egress", detail: egress.reason, decision: "blocked" });
       addJournal("TETHER_LLM_CONTEXT_EGRESS_BLOCKED", egress.reasonCode, taskId);
+      publishBrowserEvent("agent-log", { message: "TETHER DATA-FLOW GUARD blocked external AI context transfer." });
       return { taskId, status: "blocked", answer: "TETHER DATA-FLOW GUARD prevented sending this task context to the external AI provider because the current page or request appears to contain private or secret information. Local browsing remains available.", trace, currentPage: { title: snapshot.title, url: snapshot.url } };
     }
     const page = { title: snapshot.title, url: snapshot.url, text: snapshot.fragments.map((item) => item.text).join("\n").slice(0, 12000) };
@@ -884,11 +887,13 @@ async function runAgentTask(goal, tabId = activeTabId) {
     if (action.action === "finish") {
       trace.push({ step: stepNumber, action: "finish", detail: String(action.answer).slice(0, 600), decision: "complete" });
       addJournal("AI_TASK_COMPLETED", "Finished after " + trace.length + " safe steps", taskId);
+      publishBrowserEvent("agent-log", { message: "AFTERCLICK completed the research task." });
       return { taskId, status: "completed", answer: action.answer, trace, currentPage: { title: page.title, url: page.url } };
     }
     if (action.action === "request_approval") {
       trace.push({ step: stepNumber, action: "request_approval", detail: String(action.description).slice(0, 400), decision: "approval-required" });
       addJournal("AI_TASK_PAUSED_FOR_APPROVAL", String(action.description).slice(0, 180), taskId);
+      publishBrowserEvent("agent-log", { message: "AFTERCLICK paused for manual review before a consequential action." });
       return { taskId, status: "approval_required", answer: "AFTERCLICK paused before a consequential action. Review the request and complete it yourself in the website; AFTERCLICK has not submitted or changed anything.", pendingAction: action.description, trace, currentPage: { title: page.title, url: page.url } };
     }
     let capability = "";
@@ -911,6 +916,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
     if (decision.decision !== "allow") {
       trace.push({ step: stepNumber, action: action.action, detail: decision.reason, decision: "blocked" });
       addJournal("TETHER_AGENT_ACTION_BLOCKED", decision.reasonCode, taskId);
+      publishBrowserEvent("agent-log", { message: "TETHER blocked a proposed browser action: " + decision.reasonCode });
       return { taskId, status: "blocked", answer: "TETHER blocked the proposed action: " + decision.reason, trace, currentPage: { title: page.title, url: page.url } };
     }
     if (action.action === "search_web") {
@@ -919,6 +925,7 @@ async function runAgentTask(goal, tabId = activeTabId) {
       trace.push({ step: stepNumber, action: "search_web", detail: "Searched: " + action.query.slice(0, 180), decision: "allowed" });
       history.push({ action: "search_web", query: action.query, resultCount: search.results.length, searchError: search.error });
       addJournal("TETHER_AGENT_SEARCH_ALLOWED", action.query.slice(0, 180), taskId);
+      publishBrowserEvent("agent-log", { message: "TETHER allowed web search: " + action.query.slice(0, 120) });
       continue;
     }
     if (action.action === "open_url") {
@@ -926,10 +933,12 @@ async function runAgentTask(goal, tabId = activeTabId) {
       trace.push({ step: stepNumber, action: "open_url", detail: action.url.slice(0, 240), decision: "allowed" });
       history.push({ action: "open_url", url: action.url });
       addJournal("TETHER_AGENT_NAVIGATION_ALLOWED", action.url.slice(0, 180), taskId);
+      publishBrowserEvent("agent-log", { message: "TETHER allowed navigation to " + action.url.slice(0, 120) });
       continue;
     }
   }
   const finalSnapshot = await captureActivePageSnapshot(tabId);
+  publishBrowserEvent("agent-log", { message: "AFTERCLICK reached its five-step safety limit; review the current page." });
   return {
     taskId, status: "step_limit",
     answer: "I completed the safe browsing steps shown below, but reached the five-step limit before I could confidently finish. Review the current page and continue with a more specific instruction.",
