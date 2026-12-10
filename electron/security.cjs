@@ -100,7 +100,7 @@ function classifyPageDataForEgress(snapshot, additionalText = "") {
   const userText = String(additionalText || "");
   const text = (Array.isArray(snapshot?.fragments) ? snapshot.fragments.map((item) => item.text).join("\n") : "") + "\n" + userText;
   const secretPattern = /(?:api[_ -]?key|access[_ -]?token|password|client[_ -]?secret)\s*[:=]\s*[^\s<>"']{8,}|-----BEGIN (?:RSA )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+/-]{16,}/i;
-  const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(userText) || /(?:\+?\d[\d\s().-]{8,}\d)/.test(userText);
+  const personalGoalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(userText) || /(?=(?:\D*\d){10,15}\D*$)\+?\d[\d\s().-]{8,}\d/.test(userText);
   if (secretPattern.test(text)) return ["secret"];
   if (privateHost || privatePath || sensitiveControl || personalGoalData) return ["personal"];
   return ["public"];
