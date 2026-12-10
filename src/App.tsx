@@ -530,7 +530,7 @@ export default function App() {
           <div className="brand-mark"><Sparkles size={17} strokeWidth={2.1} /></div>
           <div className="brand-name">AFTER<span>CLICK</span><small>BROWSE · UNDERSTAND · ACT · VERIFY</small></div>
         </div>
-        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">TETHER INTEGRATED</span></div>
+        <div className="header-center"><span className="header-pulse" /> {isResearching || isApproving || isReconciling || isWebSearching || isRunningAgentTask || isAskingPage ? 'AGENT WORKING' : taskComplete ? 'OUTCOME VERIFIED' : 'READY WHEN YOU ARE'} <i /> <span className="header-muted">TETHER INTEGRATED</span></div>
         <div className="header-actions"><div className="privacy-chip"><LockKeyhole size={12} /> DEMO CHECKOUT ONLY</div><button className="icon-button" title="New tab" onClick={openNewTab}><Plus size={16} /></button><button className="icon-button" title="Reset demo session" onClick={resetDemo}><RefreshCw size={15} /></button></div>
       </header>
 
@@ -572,8 +572,8 @@ export default function App() {
 
         <aside className="copilot-panel">
           <div className="panel-topline">
-            <div className="copilot-title"><div className={`copilot-icon ${taskComplete ? 'copilot-icon-complete' : ''}`}>{taskComplete ? <CheckCircle2 size={17} /> : <Sparkles size={16} />}</div><div><b>AGENT ACTIVITY</b><small>{isResearching || isApproving || isReconciling || isWebSearching ? 'Searching and organising sources'  : taskComplete ? 'Task complete · evidence saved' : 'Your request, plan and results'}</small></div></div>
-            <div className="agent-status-pill"><span className="live-dot" /> {isResearching || isApproving || isReconciling || isWebSearching ? 'ACTIVE' : taskComplete ? 'DONE' : 'IDLE'}</div>
+            <div className="copilot-title"><div className={`copilot-icon ${taskComplete ? 'copilot-icon-complete' : ''}`}>{taskComplete ? <CheckCircle2 size={17} /> : <Sparkles size={16} />}</div><div><b>AGENT ACTIVITY</b><small>{isResearching || isWebSearching ? 'Searching and organising sources' : isRunningAgentTask ? 'Planning and checking browser actions' : isAskingPage ? 'Understanding the current page' : isApproving || isReconciling ? 'Verifying an approved outcome' : taskComplete ? 'Task complete · evidence saved' : 'Your request, plan and results'}</small></div></div>
+            <div className="agent-status-pill"><span className="live-dot" /> {isResearching || isApproving || isReconciling || isWebSearching || isRunningAgentTask || isAskingPage ? 'ACTIVE' : taskComplete ? 'DONE' : 'IDLE'}</div>
           </div>
           <div className="panel-tabs"><button className={rightTab === 'agent' ? 'selected' : ''} onClick={() => setRightTab('agent')}><Activity size={13} /> Activity</button><button className={rightTab === 'receipt' ? 'selected' : ''} onClick={() => setRightTab('receipt')}><FileCheck2 size={13} /> Receipt {receipt && <span className="tab-indicator" />}</button></div>
 
