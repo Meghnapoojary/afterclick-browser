@@ -84,6 +84,24 @@ When the history source is unavailable or inconclusive, AFTERCLICK marks the out
 9. Start a fresh task and choose **Northstar** to test the request-dropped-before-commit path.
 10. Use **Test temporary history outage (demo)** to see the **UNCERTAIN** state and the safe, read-only recheck.
 
+## TETHER — security layer (development branch)
+
+AFTERCLICK is being extended with **TETHER**, a security layer for AI-assisted browsing. TETHER is designed to help keep webpage content untrusted, inspect pages for suspicious instructions, and apply policy checks before supported AI-agent actions or sensitive data flows are allowed.
+
+The TETHER-enabled implementation is currently maintained on the [tether/security-core branch](https://github.com/Meghnapoojary/afterclick-browser/tree/tether/security-core), rather than this main-branch snapshot. That branch includes:
+
+- **PAGE X-RAY** — scans page content, including visible and hidden text, for suspicious instructions.
+- **Capability Firewall** — applies permission checks to supported agent actions.
+- **DATA-FLOW GUARD** — checks supported outbound agent context for sensitive information.
+- **Attack Arena** — provides local adversarial test pages and security-policy demonstrations.
+
+Explore the implementation and design notes:
+- [TETHER integration guide](https://github.com/Meghnapoojary/afterclick-browser/blob/tether/security-core/docs/TETHER_INTEGRATION.md)
+- [TETHER security architecture](https://github.com/Meghnapoojary/afterclick-browser/blob/tether/security-core/docs/TETHER_SECURITY_ARCHITECTURE.md)
+- [TETHER security tests](https://github.com/Meghnapoojary/afterclick-browser/tree/tether/security-core/tests)
+
+**Status note:** The TETHER features described above belong to the tether/security-core development branch. They should not be assumed to be present in a build made from main until that branch is merged.
+
 ## Architecture
 
 ```mermaid
